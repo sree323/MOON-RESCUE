@@ -9,10 +9,18 @@ const JUMP_HEIGHT = 42;
 const RESCUE_RADIUS = 88;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
-const CRATER = { x: 355, y: 430, radiusX: 78, radiusY: 28 };
+const CRATERS = [
+  { x: 355, y: 430, radiusX: 78, radiusY: 28, label: "MAIN CRATER" },
+  { x: 615, y: 320, radiusX: 48, radiusY: 22, label: "SHALLOW CRATER" },
+  { x: 1120, y: 490, radiusX: 54, radiusY: 24, label: "RIM CRATER" }
+];
 const GAPS = [{ x: 485, y: 545, width: 82, height: 62 }];
 const PLATFORMS = [{ x: 820, y: 235, width: 225, height: 155, elevation: 1 }];
 const RAMPS = [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 58 }];
+const DANGER_ZONES = [
+  { id: "loose-regolith", x: 625, y: 610, radiusX: 100, radiusY: 48, label: "loose regolith", speedMultiplier: 0.62 },
+  { id: "dust-plume", x: 970, y: 520, radiusX: 78, radiusY: 48, label: "dust plume", speedMultiplier: 0.72 }
+];
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d");
@@ -39,7 +47,8 @@ const player = {
   jumpTime: 0,
   falling: false,
   fallTime: 0,
-  rescueTarget: null
+  rescueTarget: null,
+  dangerZoneId: null
 };
 
 const survivors = [
@@ -52,7 +61,10 @@ const obstacles = [
   { x: 430, y: 440, radius: 34, sprite: [4, 2], jumpable: true },
   { x: 570, y: 400, radius: 40, sprite: [5, 2], jumpable: false },
   { x: 825, y: 540, radius: 34, sprite: [4, 2], jumpable: true },
-  { x: 890, y: 415, radius: 42, sprite: [5, 2], jumpable: false }
+  { x: 890, y: 415, radius: 42, sprite: [5, 2], jumpable: false },
+  { x: 315, y: 315, radius: 28, sprite: [4, 2], jumpable: true },
+  { x: 650, y: 635, radius: 30, sprite: [4, 2], jumpable: true },
+  { x: 1140, y: 585, radius: 36, sprite: [5, 2], jumpable: false }
 ];
 
 const keys = new Set();
@@ -138,9 +150,19 @@ function collidesWithObstacle(x, y) {
 }
 
 function isInsideCrater(x, y) {
-  const horizontal = (x - CRATER.x) / CRATER.radiusX;
-  const vertical = (y - CRATER.y) / CRATER.radiusY;
-  return horizontal * horizontal + vertical * vertical < 1;
+  return CRATERS.some(function (crater) {
+    const horizontal = (x - crater.x) / crater.radiusX;
+    const vertical = (y - crater.y) / crater.radiusY;
+    return horizontal * horizontal + vertical * vertical < 1;
+  });
+}
+
+function dangerZoneAt(x, y) {
+  return DANGER_ZONES.find(function (zone) {
+    const horizontal = (x - zone.x) / zone.radiusX;
+    const vertical = (y - zone.y) / zone.radiusY;
+    return horizontal * horizontal + vertical * vertical < 1;
+  }) || null;
 }
 
 function isInsideGap(x, y) {
@@ -291,6 +313,9 @@ function update(deltaTime) {
   const magnitude = Math.hypot(dx, dy);
   player.moving = magnitude > 0 && !player.rescueTarget;
   const previousElevation = player.elevation;
+  const previousDangerZoneId = player.dangerZoneId;
+  const currentDangerZone = dangerZoneAt(player.x, player.y);
+  const movementSpeed = currentDangerZone ? WALK_SPEED * currentDangerZone.speedMultiplier : WALK_SPEED;
 
   if (player.moving) {
     dx /= magnitude;
@@ -301,8 +326,8 @@ function update(deltaTime) {
       player.facing = dy < 0 ? "up" : "down";
     }
 
-    const nextX = Math.max(42, Math.min(LOGICAL_WIDTH - 42, player.x + dx * WALK_SPEED * deltaTime));
-    const nextY = Math.max(285, Math.min(LOGICAL_HEIGHT - 30, player.y + dy * WALK_SPEED * deltaTime));
+    const nextX = Math.max(42, Math.min(LOGICAL_WIDTH - 42, player.x + dx * movementSpeed * deltaTime));
+    const nextY = Math.max(285, Math.min(LOGICAL_HEIGHT - 30, player.y + dy * movementSpeed * deltaTime));
     if (!collidesWithObstacle(nextX, player.y) && canTraverseElevation(nextX, player.y)) {
       if (isInsideCrater(nextX, player.y)) {
         startFalling(nextX, player.y, "The crater floor gives way. Rin is falling!");
@@ -352,6 +377,14 @@ function update(deltaTime) {
     setMessage("Rin is back on the lowland.", 3);
   }
 
+  const nextDangerZone = dangerZoneAt(player.x, player.y);
+  player.dangerZoneId = nextDangerZone ? nextDangerZone.id : null;
+  if (nextDangerZone && nextDangerZone.id !== previousDangerZoneId) {
+    setMessage("Warning: " + nextDangerZone.label + " slows movement.", 3);
+  } else if (!nextDangerZone && previousDangerZoneId) {
+    setMessage("Rin is clear of the dangerous ground.", 2);
+  }
+
   player.animationState = player.jumpTime > 0 ? "jumping" : (player.moving ? "walking" : "standing");
 
   if (scannerTime <= 0 && messageTime <= 0) {
@@ -396,6 +429,53 @@ function drawSurfaceFeatures() {
     context.font = "700 12px Segoe UI, Arial, sans-serif";
     context.textAlign = "center";
     context.fillText("JUMP GAP", gap.x, top - 8);
+    context.textAlign = "left";
+  });
+
+  CRATERS.forEach(function (crater, index) {
+    if (index > 0) {
+      context.beginPath();
+      context.ellipse(crater.x, crater.y, crater.radiusX + 10, crater.radiusY + 7, 0, 0, Math.PI * 2);
+      context.fillStyle = "rgba(151, 158, 168, .52)";
+      context.fill();
+      context.beginPath();
+      context.ellipse(crater.x, crater.y, crater.radiusX, crater.radiusY, 0, 0, Math.PI * 2);
+      context.fillStyle = "#1c222d";
+      context.fill();
+      context.beginPath();
+      context.ellipse(crater.x, crater.y - 2, crater.radiusX * 0.7, crater.radiusY * 0.55, 0, 0, Math.PI * 2);
+      context.fillStyle = "#303744";
+      context.fill();
+    }
+
+    context.beginPath();
+    context.ellipse(crater.x, crater.y, crater.radiusX, crater.radiusY, 0, 0, Math.PI * 2);
+    context.strokeStyle = "rgba(231, 169, 84, .82)";
+    context.lineWidth = 3;
+    context.setLineDash([7, 7]);
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = "#ffe0a2";
+    context.font = "700 11px Segoe UI, Arial, sans-serif";
+    context.textAlign = "center";
+    context.fillText(crater.label, crater.x, crater.y - crater.radiusY - 10);
+    context.textAlign = "left";
+  });
+
+  DANGER_ZONES.forEach(function (zone) {
+    context.beginPath();
+    context.ellipse(zone.x, zone.y, zone.radiusX, zone.radiusY, 0, 0, Math.PI * 2);
+    context.fillStyle = "rgba(190, 145, 83, .16)";
+    context.fill();
+    context.strokeStyle = "rgba(234, 176, 93, .8)";
+    context.lineWidth = 3;
+    context.setLineDash([5, 7]);
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = "#f4c778";
+    context.font = "700 11px Segoe UI, Arial, sans-serif";
+    context.textAlign = "center";
+    context.fillText(zone.label.toUpperCase(), zone.x, zone.y - zone.radiusY - 9);
     context.textAlign = "left";
   });
 
@@ -477,13 +557,6 @@ function drawSurfaceFeatures() {
 
 function drawObjects() {
   const spriteAtlas = assets.sprites;
-  context.beginPath();
-  context.ellipse(CRATER.x, CRATER.y, CRATER.radiusX, CRATER.radiusY, 0, 0, Math.PI * 2);
-  context.setLineDash([7, 7]);
-  context.strokeStyle = "rgba(248, 179, 91, .76)";
-  context.lineWidth = 3;
-  context.stroke();
-  context.setLineDash([]);
 
   drawAtlasCell(spriteAtlas, 1, 1, 145, 574, 95, 78);
   drawAtlasCell(spriteAtlas, 6, 1, 1095, 594, 108, 92);
