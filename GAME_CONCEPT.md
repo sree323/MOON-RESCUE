@@ -436,7 +436,7 @@ The browser prototype is available from [index.html](index.html), with input and
 ### Implemented controls
 
 - **W / A / S / D** or **Arrow keys:** Walk Rin in four directions. Diagonal movement is normalized so it does not increase speed.
-- **Space:** Jump. The hop is animated with a ground shadow and lets Rin clear small rocks; large boulders remain impassable.
+- **Space:** Jump. The hop is animated with a ground shadow and lets Rin clear small rocks and marked gaps; large boulders remain impassable.
 - **F:** Emit a scanner pulse that briefly highlights stranded astronauts.
 - **E:** Rescue the closest astronaut within interaction range. Walking farther away produces a clear prompt instead of silently consuming the action.
 - **Esc:** Pause and resume the field test.
@@ -464,7 +464,7 @@ Phase 8 adds visible state changes for standing, walking, jumping, falling, and 
 
 - **Standing:** Show the directional idle pose with subtle breathing and a low-intensity suit-status light pulse.
 - **Walking:** Cycle the four directional walk frames at the Phase 6 frame rate, with a small body bob that does not alter collision size.
-- **Jumping:** Move Rin through a short low-gravity hop with a changing ground shadow. A jump can clear small rocks, but does not cross large boulders or make crater interiors safe.
+- **Jumping:** Move Rin through a short low-gravity hop with a changing ground shadow. A jump can clear small rocks and marked gaps, but does not cross large boulders or make crater interiors safe.
 - **Falling:** Enter the falling state when Rin steps into the marked inner crater area. Animate Rin sinking and fading while the shadow and fall indicator change; after the short fall, return Rin to the last safe position and show a route warning.
 - **Rescuing:** On **E** near a survivor, pause Rin's movement, face the survivor, and show a cyan rescue tether and expanding ring while the survivor floats toward Rin. Mark the astronaut safe only when the animation finishes.
 
@@ -483,3 +483,31 @@ Phase 8 adds visible state changes for standing, walking, jumping, falling, and 
 - Entering the crater hazard plays the fall animation and returns Rin to the last safe position.
 - A nearby rescue plays the full tether/float effect before the rescued count changes.
 - Pause freezes and resume continues each animation without skipping directly to its completion.
+
+## 18. Phase 9: Playable lunar surface and elevation
+
+The field test adds connected lowland, a marked chasm, an elevated ridge, and a narrow ramp. The game remains top-down: elevation is communicated with surface shading, raised edges, a ramp, and a small change in sprite height rather than switching to side-view platforming.
+
+### Surface layout
+
+- **Lowland:** The main open lunar surface. It contains the starting rover, the crater hazard, and access to the rescue route.
+- **Marked gap:** A narrow chasm across the lowland route. The gap has a dark interior and amber edge markings; crossing it requires a timed jump that lands on solid ground.
+- **Ramp:** A narrow diagonal slope connects the lowland to the raised eastern ridge. Its elevation increases gradually, allowing the player to walk up and down without a sudden height change.
+- **Elevated ridge:** A raised, bounded platform containing one rescue target. Its top surface is lighter than its vertical edge, and its entrance is only through the ramp.
+- **Other obstacles:** Small rocks remain jumpable; large boulders and the inner crater remain hazards and cannot be bypassed by jumping.
+
+### Traversal and fall rules
+
+- Walking into a marked gap without enough jump height starts the falling animation and returns Rin to the last safe surface.
+- A jump must begin before the gap and remain airborne until Rin reaches solid ground on the far side. If the jump ends while Rin is still over the gap, Rin falls.
+- Elevated ground can only be entered or exited through the ramp. The platform edge blocks walking transitions that would cause an abrupt elevation change.
+- Walking and interaction distances use ground coordinates; elevation only offsets the sprite visually and updates the HUD location label.
+- A fall does not remove rescued crew or reset mission progress.
+
+### Phase 9 acceptance checks
+
+- The lowland, jump gap, connecting ramp, and raised platform are visibly distinct at both target resolutions.
+- Rin can safely cross the gap with a correctly timed jump; walking into it or landing inside it triggers recovery at the last safe point.
+- Rin can walk from lowland up the ramp onto the ridge, then return down the ramp; the platform edge blocks unsupported entry and exit.
+- Survivors and interact prompts on the raised platform render at the correct elevation and remain reachable.
+- The new surface features preserve keyboard movement, obstacle collision, scanner visibility, rescue interaction, and target frame rate.

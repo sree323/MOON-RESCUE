@@ -10,6 +10,9 @@ const RESCUE_RADIUS = 88;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
 const CRATER = { x: 355, y: 430, radiusX: 78, radiusY: 28 };
+const GAPS = [{ x: 485, y: 545, width: 82, height: 62 }];
+const PLATFORMS = [{ x: 820, y: 235, width: 225, height: 155, elevation: 1 }];
+const RAMPS = [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 58 }];
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d");
@@ -27,6 +30,7 @@ const player = {
   y: 545,
   safeX: 190,
   safeY: 545,
+  elevation: 0,
   facing: "down",
   animationState: "standing",
   moving: false,
@@ -54,7 +58,7 @@ const obstacles = [
 const keys = new Set();
 const pressed = new Set();
 let scannerTime = 0;
-let message = "Find the stranded crew. Jump over small rocks; large boulders block your route.";
+let message = "Find the stranded crew. Jump over small rocks and marked gaps; large boulders block your route.";
 let messageTime = 7;
 let paused = false;
 let lastFrameTime = 0;
@@ -139,7 +143,37 @@ function isInsideCrater(x, y) {
   return horizontal * horizontal + vertical * vertical < 1;
 }
 
-function startFalling(x, y) {
+function isInsideGap(x, y) {
+  return GAPS.some(function (gap) {
+    return Math.abs(x - gap.x) < gap.width / 2 && Math.abs(y - gap.y) < gap.height / 2;
+  });
+}
+
+function elevationAt(x, y) {
+  const platform = PLATFORMS.find(function (surface) {
+    return x >= surface.x && x <= surface.x + surface.width
+      && y >= surface.y && y <= surface.y + surface.height;
+  });
+  if (platform) return platform.elevation;
+
+  for (const ramp of RAMPS) {
+    const vx = ramp.endX - ramp.startX;
+    const vy = ramp.endY - ramp.startY;
+    const lengthSquared = vx * vx + vy * vy;
+    const projection = ((x - ramp.startX) * vx + (y - ramp.startY) * vy) / lengthSquared;
+    if (projection < 0 || projection > 1) continue;
+    const closestX = ramp.startX + projection * vx;
+    const closestY = ramp.startY + projection * vy;
+    if (distance(x, y, closestX, closestY) <= ramp.width / 2) return projection;
+  }
+  return 0;
+}
+
+function canTraverseElevation(x, y) {
+  return Math.abs(elevationAt(x, y) - player.elevation) <= 0.18;
+}
+
+function startFalling(x, y, reason) {
   player.x = x;
   player.y = y;
   player.falling = true;
@@ -148,7 +182,7 @@ function startFalling(x, y) {
   player.moving = false;
   player.animationState = "falling";
   keys.clear();
-  setMessage("The crater floor gives way. Rin is falling!", 2);
+  setMessage(reason, 2);
 }
 
 function tryRescue() {
@@ -224,7 +258,14 @@ function update(deltaTime) {
     return;
   }
 
-  if (player.jumpTime > 0) player.jumpTime = Math.max(0, player.jumpTime - deltaTime);
+  if (player.jumpTime > 0) {
+    player.jumpTime = Math.max(0, player.jumpTime - deltaTime);
+    if (player.jumpTime === 0 && isInsideGap(player.x, player.y)) {
+      startFalling(player.x, player.y, "Rin missed the landing and fell into the gap.");
+      pressed.clear();
+      return;
+    }
+  }
   if (isPressed("Space") && player.jumpTime <= 0) {
     player.jumpTime = JUMP_DURATION;
     setMessage("Jump!", 0.8);
@@ -261,25 +302,41 @@ function update(deltaTime) {
 
     const nextX = Math.max(42, Math.min(LOGICAL_WIDTH - 42, player.x + dx * WALK_SPEED * deltaTime));
     const nextY = Math.max(285, Math.min(LOGICAL_HEIGHT - 30, player.y + dy * WALK_SPEED * deltaTime));
-    if (!collidesWithObstacle(nextX, player.y)) {
+    if (!collidesWithObstacle(nextX, player.y) && canTraverseElevation(nextX, player.y)) {
       if (isInsideCrater(nextX, player.y)) {
-        startFalling(nextX, player.y);
+        startFalling(nextX, player.y, "The crater floor gives way. Rin is falling!");
+        pressed.clear();
+        return;
+      }
+      if (isInsideGap(nextX, player.y) && currentJumpHeight() <= 4) {
+        startFalling(nextX, player.y, "Rin stepped into a gap. Jump across the marked chasm.");
         pressed.clear();
         return;
       }
       player.x = nextX;
-      player.safeX = nextX;
-      player.safeY = player.y;
+      player.elevation = elevationAt(player.x, player.y);
+      if (!isInsideGap(player.x, player.y)) {
+        player.safeX = player.x;
+        player.safeY = player.y;
+      }
     }
-    if (!collidesWithObstacle(player.x, nextY)) {
+    if (!collidesWithObstacle(player.x, nextY) && canTraverseElevation(player.x, nextY)) {
       if (isInsideCrater(player.x, nextY)) {
-        startFalling(player.x, nextY);
+        startFalling(player.x, nextY, "The crater floor gives way. Rin is falling!");
+        pressed.clear();
+        return;
+      }
+      if (isInsideGap(player.x, nextY) && currentJumpHeight() <= 4) {
+        startFalling(player.x, nextY, "Rin stepped into a gap. Jump across the marked chasm.");
         pressed.clear();
         return;
       }
       player.y = nextY;
-      player.safeX = player.x;
-      player.safeY = nextY;
+      player.elevation = elevationAt(player.x, player.y);
+      if (!isInsideGap(player.x, player.y)) {
+        player.safeX = player.x;
+        player.safeY = player.y;
+      }
     }
     player.walkTime += deltaTime;
     player.idleTime = 0;
@@ -315,6 +372,102 @@ function drawBackground() {
   }
 }
 
+function drawSurfaceFeatures() {
+  GAPS.forEach(function (gap) {
+    const left = gap.x - gap.width / 2;
+    const top = gap.y - gap.height / 2;
+    context.fillStyle = "#151a25";
+    context.fillRect(left, top, gap.width, gap.height);
+    context.fillStyle = "rgba(4, 8, 14, .72)";
+    context.fillRect(left + 8, top + 8, gap.width - 16, gap.height - 16);
+    context.strokeStyle = "#e7a954";
+    context.lineWidth = 3;
+    context.setLineDash([8, 6]);
+    context.strokeRect(left, top, gap.width, gap.height);
+    context.setLineDash([]);
+    context.fillStyle = "#ffe0a2";
+    context.font = "700 12px Segoe UI, Arial, sans-serif";
+    context.textAlign = "center";
+    context.fillText("JUMP GAP", gap.x, top - 8);
+    context.textAlign = "left";
+  });
+
+  RAMPS.forEach(function (ramp) {
+    const vx = ramp.endX - ramp.startX;
+    const vy = ramp.endY - ramp.startY;
+    const length = Math.hypot(vx, vy);
+    const normalX = -vy / length * ramp.width / 2;
+    const normalY = vx / length * ramp.width / 2;
+    context.beginPath();
+    context.moveTo(ramp.startX + normalX, ramp.startY + normalY);
+    context.lineTo(ramp.endX + normalX, ramp.endY + normalY);
+    context.lineTo(ramp.endX - normalX, ramp.endY - normalY);
+    context.lineTo(ramp.startX - normalX, ramp.startY - normalY);
+    context.closePath();
+    context.fillStyle = "#4c5664";
+    context.fill();
+    context.strokeStyle = "#aab2bb";
+    context.lineWidth = 3;
+    context.stroke();
+    context.beginPath();
+    context.moveTo(ramp.startX, ramp.startY);
+    context.lineTo(ramp.endX, ramp.endY);
+    context.strokeStyle = "rgba(205, 215, 222, .48)";
+    context.lineWidth = 2;
+    context.setLineDash([9, 8]);
+    context.stroke();
+    context.setLineDash([]);
+  });
+
+  PLATFORMS.forEach(function (platform) {
+    const x = platform.x;
+    const y = platform.y;
+    const w = platform.width;
+    const h = platform.height;
+    context.beginPath();
+    context.moveTo(x + 24, y + 14);
+    context.lineTo(x + w - 24, y + 14);
+    context.lineTo(x + w, y + 42);
+    context.lineTo(x + w, y + h);
+    context.lineTo(x, y + h);
+    context.lineTo(x, y + 42);
+    context.closePath();
+    context.fillStyle = "#252d39";
+    context.fill();
+    context.strokeStyle = "#7b8795";
+    context.lineWidth = 4;
+    context.stroke();
+
+    context.beginPath();
+    context.moveTo(x + 24, y);
+    context.lineTo(x + w - 24, y);
+    context.quadraticCurveTo(x + w, y, x + w, y + 24);
+    context.lineTo(x + w, y + h - 24);
+    context.quadraticCurveTo(x + w, y + h, x + w - 24, y + h);
+    context.lineTo(x + 24, y + h);
+    context.quadraticCurveTo(x, y + h, x, y + h - 24);
+    context.lineTo(x, y + 24);
+    context.quadraticCurveTo(x, y, x + 24, y);
+    context.closePath();
+    context.fillStyle = "#555e6a";
+    context.fill();
+    context.strokeStyle = "#c0c6ce";
+    context.lineWidth = 3;
+    context.stroke();
+    context.beginPath();
+    context.moveTo(x + 20, y + 46);
+    context.lineTo(x + w - 20, y + 46);
+    context.strokeStyle = "rgba(211, 220, 226, .35)";
+    context.lineWidth = 2;
+    context.stroke();
+    context.fillStyle = "#e0e5e9";
+    context.font = "700 12px Segoe UI, Arial, sans-serif";
+    context.textAlign = "center";
+    context.fillText("ELEVATED RIDGE  +1", x + w / 2, y + 25);
+    context.textAlign = "left";
+  });
+}
+
 function drawObjects() {
   const spriteAtlas = assets.sprites;
   context.beginPath();
@@ -342,15 +495,17 @@ function drawObjects() {
   survivors.forEach(function (survivor) {
     if (survivor.rescued) return;
     const spriteColumn = survivor.injured ? 3 : 2;
+    const survivorGroundY = survivor.y - elevationAt(survivor.x, survivor.y) * 18;
     let drawX = survivor.x;
-    let drawY = survivor.y;
+    let drawY = survivorGroundY;
     let drawSize = 84;
 
     if (survivor.rescuing) {
       const progress = Math.min(survivor.rescueTime / RESCUE_DURATION, 1);
       const eased = progress * progress * (3 - 2 * progress);
       drawX += (player.x - survivor.x) * eased * 0.72;
-      drawY += (player.y - survivor.y) * eased * 0.72 - Math.sin(progress * Math.PI) * 25;
+      const playerGroundY = player.y - player.elevation * 18;
+      drawY += (playerGroundY - survivorGroundY) * eased * 0.72 - Math.sin(progress * Math.PI) * 25;
       drawSize *= 1 - eased * 0.24;
       context.beginPath();
       context.arc(drawX, drawY - 8, 34 + progress * 25, 0, Math.PI * 2);
@@ -383,14 +538,15 @@ function drawFallingPlayer() {
   const size = 96 * (1 - progress * 0.7);
   const yOffset = progress * 28;
   const radius = 24 + progress * 38;
+  const groundY = player.y - player.elevation * 18;
 
   context.beginPath();
-  context.ellipse(player.x, player.y + 12, 24 + progress * 14, 8, 0, 0, Math.PI * 2);
+  context.ellipse(player.x, groundY + 12, 24 + progress * 14, 8, 0, 0, Math.PI * 2);
   context.fillStyle = "rgba(12, 17, 26, .48)";
   context.fill();
 
   context.beginPath();
-  context.arc(player.x, player.y - 10, radius, progress * Math.PI, progress * Math.PI + Math.PI * 1.55);
+  context.arc(player.x, groundY - 10, radius, progress * Math.PI, progress * Math.PI + Math.PI * 1.55);
   context.strokeStyle = "rgba(245, 180, 95, " + (0.9 - progress * 0.5) + ")";
   context.lineWidth = 5;
   context.stroke();
@@ -398,7 +554,7 @@ function drawFallingPlayer() {
   context.save();
   context.globalAlpha = 1 - progress * 0.75;
   drawAtlasCell(assets.rin, 1, { down: 1, left: 2, right: 3, up: 4 }[player.facing],
-    player.x - size / 2, player.y - 82 + yOffset, size, size);
+    player.x - size / 2, groundY - 82 + yOffset, size, size);
   context.restore();
 }
 
@@ -407,6 +563,7 @@ function drawPlayer() {
   const column = player.animationState === "walking" ? 2 + Math.floor(player.walkTime * WALK_FRAME_RATE) % 4 : 1;
   const row = directionRows[player.facing];
   const hop = player.animationState === "jumping" ? currentJumpHeight() : 0;
+  const groundY = player.y - player.elevation * 18;
   const image = assets.rin;
   if (player.animationState === "falling") {
     drawFallingPlayer();
@@ -415,7 +572,7 @@ function drawPlayer() {
 
   if (hop > 1) {
     context.beginPath();
-    context.ellipse(player.x, player.y + 12, 21 + hop * .12, 7 + hop * .04, 0, 0, Math.PI * 2);
+    context.ellipse(player.x, groundY + 12, 21 + hop * .12, 7 + hop * .04, 0, 0, Math.PI * 2);
     context.fillStyle = "rgba(12, 17, 26, .38)";
     context.fill();
   }
@@ -423,36 +580,37 @@ function drawPlayer() {
   if (image.complete && image.naturalWidth > 0) {
     const idleBob = player.animationState === "standing" ? Math.sin(player.idleTime * 2.7) * 1.5 : 0;
     const walkBob = player.animationState === "walking" ? Math.sin(player.walkTime * Math.PI * 2) * 1.4 : 0;
-    drawAtlasCell(image, column, row, player.x - 48, player.y - 83 - hop - idleBob - walkBob, 96, 96);
+    drawAtlasCell(image, column, row, player.x - 48, groundY - 83 - hop - idleBob - walkBob, 96, 96);
   } else {
     context.fillStyle = "#dce6eb";
     context.beginPath();
-    context.arc(player.x, player.y - 12 - hop, 18, 0, Math.PI * 2);
+    context.arc(player.x, groundY - 12 - hop, 18, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = "#202a36";
-    context.fillRect(player.x - 12, player.y + 3 - hop, 24, 21);
+    context.fillRect(player.x - 12, groundY + 3 - hop, 24, 21);
   }
 
   if (player.animationState === "standing") {
     const glow = 0.2 + (Math.sin(player.idleTime * 2.7) + 1) * 0.12;
     context.beginPath();
-    context.arc(player.x + 7, player.y - 23, 8, 0, Math.PI * 2);
+    context.arc(player.x + 7, groundY - 23, 8, 0, Math.PI * 2);
     context.fillStyle = "rgba(90, 235, 225, " + glow + ")";
     context.fill();
   }
 
   if (player.animationState === "rescuing" && player.rescueTarget) {
     const target = player.rescueTarget;
+    const targetGroundY = target.y - elevationAt(target.x, target.y) * 18;
     context.beginPath();
-    context.moveTo(player.x, player.y - 24);
-    context.lineTo(target.x, target.y - 26);
+    context.moveTo(player.x, groundY - 24);
+    context.lineTo(target.x, targetGroundY - 26);
     context.strokeStyle = "rgba(118, 241, 231, .7)";
     context.lineWidth = 3;
     context.setLineDash([8, 7]);
     context.stroke();
     context.setLineDash([]);
     context.beginPath();
-    context.arc(player.x, player.y - 24, 13 + Math.sin(player.idleTime * 9) * 3, 0, Math.PI * 2);
+    context.arc(player.x, groundY - 24, 13 + Math.sin(player.idleTime * 9) * 3, 0, Math.PI * 2);
     context.strokeStyle = "#a9fff5";
     context.lineWidth = 3;
     context.stroke();
@@ -472,6 +630,11 @@ function drawHud() {
   context.fillStyle = "#f0f3f5";
   context.font = "600 21px Segoe UI, Arial, sans-serif";
   context.fillText("Astronauts safe: " + rescuedCount + " / " + survivors.length, 38, 53);
+  context.textAlign = "right";
+  context.fillStyle = "#b9c9d4";
+  context.font = "700 12px Segoe UI, Arial, sans-serif";
+  context.fillText(player.elevation > 0.75 ? "ELEVATED RIDGE +1" : (player.elevation > 0.1 ? "RAMP" : "LOWLAND"), 422, 36);
+  context.textAlign = "left";
 
   if (message) {
     context.font = "600 17px Segoe UI, Arial, sans-serif";
@@ -502,6 +665,7 @@ function drawHud() {
 function render() {
   context.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawBackground();
+  drawSurfaceFeatures();
   drawObjects();
   drawPlayer();
   drawHud();
