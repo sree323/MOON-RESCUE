@@ -49,6 +49,35 @@ h1 {
   color: #a7b3c0;
 }
 
+.level-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.level-picker button {
+  padding: 8px 13px;
+  border: 1px solid #52616f;
+  border-radius: 6px;
+  background: #182331;
+  color: #c3ccd4;
+  font: inherit;
+  font-size: .88rem;
+  cursor: pointer;
+}
+
+.level-picker button[aria-pressed="true"] {
+  border-color: #79e7e2;
+  background: #183137;
+  color: #eafafa;
+}
+
+.level-picker button:focus-visible {
+  outline: 2px solid #79e7e2;
+  outline-offset: 2px;
+}
+
 .game-frame {
   overflow: hidden;
   border: 1px solid #536474;

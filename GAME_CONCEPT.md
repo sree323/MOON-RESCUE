@@ -578,17 +578,17 @@ The scanner and rescue loop now supports discovering crew in the lunar field rat
 
 1. Press **F** to scan for the nearest stranded astronaut whose signal has not yet been located.
 2. MIRA reports the astronaut's name, approximate distance, and compass bearing. The scan reveals that survivor in the world and on the survey map.
-3. Press **M** to open or close the survey map. It shows Rin, static obstacles, the crater, and only located survivor signals.
+3. Press **M** to open or close the survey map. It shows Rin, the level's terrain and obstacles, and only located survivor signals.
 4. Travel to the located astronaut, using terrain and the oxygen reserve to choose a route.
 5. Press **E** within rescue range on the same elevation to begin the rescue animation. Unlocated or already rescued astronauts cannot be selected.
-6. Scan again to reacquire Leena's signal until she is rescued; the HUD tracks the located signal and completed rescue separately.
+6. Scan again to track a located survivor or find the next unknown signal; the HUD tracks located signals and completed rescues separately.
 
 ### Phase 13 acceptance checks
 
 - Unlocated astronauts are hidden from the world, collision system, and map until detected by a scanner sweep.
 - F reveals the nearest unknown survivor, reports a valid compass bearing/distance, and pulses the selected target.
-- Repeated scans track Leena; after she is rescued, scanning reports that no unanswered distress signals remain.
-- M toggles a survey map with Rin's location, static obstacles, the crater, and the discovered survivor marker.
+- Repeated scans locate unknown survivors and reacquire located, unrescued targets; after all crew are rescued, scanning reports no unanswered distress signals.
+- M toggles a survey map with Rin's location, level terrain, static obstacles, and discovered survivor markers.
 - E starts a rescue only for a located, nearby survivor on Rin's elevation; rescued survivors leave the active target list.
 - Scanner, map, rescue, oxygen drain, pause, and restart interactions work together without script or asset errors.
 
@@ -609,3 +609,21 @@ The first playable level is a short, readable rescue mission that teaches the co
 - The jumpable rock, boulder collision, and crater recovery behave consistently with their visible placement.
 - Leena can be reached and rescued without crossing a gap, climbing a ramp, or entering a raised platform.
 - Oxygen management, restart, pause, and the optional refill tank continue to work.
+
+## 24. Phase 15: Level 2 crater-field rescue
+
+Level 2 builds on the first mission with three rescue targets, a chasm, an elevated ridge, and more route hazards.
+
+- **Objective:** Locate and rescue Leena Park, Nia Velez, and Omar Chen.
+- **Traversal:** Jump the marked chasm, use the narrow ramp to reach Nia on the elevated ridge, and avoid marked crater interiors.
+- **Obstacles:** Extra jumpable rocks, impassable boulders, loose-regolith slowdown, and a dust plume make route planning more demanding.
+- **Resource pressure:** The same oxygen limit applies, with one refill tank available along the route.
+- **Completion:** Rescue all three astronauts; the HUD and scanner track each located and rescued target.
+
+### Level 2 acceptance checks
+
+- Selecting Level 2 resets the mission and loads its terrain, three survivors, obstacles, and oxygen tank without changing Level 1.
+- The scanner reveals targets one at a time; the map only shows located, unrescued survivors.
+- The gap requires a timed jump, boulders remain impassable, and the ramp is the only route onto the elevated ridge.
+- Each survivor is rescuable only after being located and reached at the correct elevation.
+- Level 2 completes only after all three rescue animations finish; switching levels resets progress and resources.

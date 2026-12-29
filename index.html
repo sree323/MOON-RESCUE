@@ -13,8 +13,13 @@
     <header class="page-heading">
       <p class="eyebrow">SELENE STATION · RESCUE OPERATIONS</p>
       <h1>Moon Rescue</h1>
-      <p class="subtitle">Level 1: locate Leena Park and bring her back safely.</p>
+      <p class="subtitle" id="mission-subtitle">Level 1: locate Leena Park and bring her back safely.</p>
     </header>
+
+    <nav class="level-picker" aria-label="Select rescue level">
+      <button type="button" data-level="1" aria-pressed="true">Level 1 · First Rescue</button>
+      <button type="button" data-level="2" aria-pressed="false">Level 2 · Crater Field</button>
+    </nav>
 
     <section class="game-frame" aria-label="Moon Rescue game">
       <canvas id="game" width="1280" height="720" tabindex="0"

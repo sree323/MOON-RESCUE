@@ -16,19 +16,84 @@ const OXYGEN_TANK_INTERACTION_RADIUS = 68;
 const SCAN_DURATION = 2.8;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
-const CRATERS = [
-  { x: 590, y: 365, radiusX: 76, radiusY: 28, label: "NORTH CRATER" }
-];
-const GAPS = [];
-const PLATFORMS = [];
-const RAMPS = [];
-const DANGER_ZONES = [];
+const LEVELS = {
+  "1": {
+    name: "Level 1",
+    subtitle: "Level 1: locate Leena Park and bring her back safely.",
+    hudLabel: "LEVEL 1  /  MAIN RESCUE",
+    mapTitle: "LEVEL 1 / LEENA PARK RESCUE",
+    briefing: "Level 1: locate Leena Park with F, then rescue her with E.",
+    completeMessage: "Level 1 complete! Leena Park is safe.",
+    start: { x: 190, y: 545 },
+    craters: [{ x: 590, y: 365, radiusX: 76, radiusY: 28, label: "NORTH CRATER" }],
+    gaps: [],
+    platforms: [],
+    ramps: [],
+    dangerZones: [],
+    survivors: [
+      { name: "Leena Park", x: 1070, y: 475, injured: true }
+    ],
+    oxygenTanks: [{ x: 550, y: 574 }],
+    obstacles: [
+      { x: 430, y: 510, radius: 32, sprite: [4, 2], jumpable: true },
+      { x: 670, y: 435, radius: 42, sprite: [5, 2], jumpable: false },
+      { x: 840, y: 610, radius: 30, sprite: [4, 2], jumpable: true },
+      { x: 960, y: 390, radius: 38, sprite: [5, 2], jumpable: false },
+      { x: 560, y: 325, radius: 28, sprite: [4, 2], jumpable: true }
+    ]
+  },
+  "2": {
+    name: "Level 2",
+    subtitle: "Level 2: cross the crater field and rescue all three crew members.",
+    hudLabel: "LEVEL 2  /  CRATER-FIELD RESCUE",
+    mapTitle: "LEVEL 2 / CRATER-FIELD RESCUE",
+    briefing: "Level 2: three crew signals detected. Cross the chasm and ridge, then rescue everyone.",
+    completeMessage: "Level 2 complete! All three astronauts are safe.",
+    start: { x: 190, y: 545 },
+    craters: [
+      { x: 355, y: 430, radiusX: 78, radiusY: 28, label: "MAIN CRATER" },
+      { x: 615, y: 320, radiusX: 48, radiusY: 22, label: "SHALLOW CRATER" },
+      { x: 1120, y: 490, radiusX: 54, radiusY: 24, label: "RIM CRATER" }
+    ],
+    gaps: [{ x: 485, y: 545, width: 82, height: 62 }],
+    platforms: [{ x: 820, y: 235, width: 225, height: 155, elevation: 1 }],
+    ramps: [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 58 }],
+    dangerZones: [
+      { id: "loose-regolith", x: 625, y: 610, radiusX: 100, radiusY: 48, label: "loose regolith", speedMultiplier: 0.62 },
+      { id: "dust-plume", x: 970, y: 520, radiusX: 78, radiusY: 48, label: "dust plume", speedMultiplier: 0.72 }
+    ],
+    survivors: [
+      { name: "Leena Park", x: 700, y: 355, injured: true },
+      { name: "Nia Velez", x: 1015, y: 330, injured: false },
+      { name: "Omar Chen", x: 1005, y: 565, injured: false }
+    ],
+    oxygenTanks: [{ x: 550, y: 574 }],
+    obstacles: [
+      { x: 430, y: 440, radius: 34, sprite: [4, 2], jumpable: true },
+      { x: 570, y: 400, radius: 40, sprite: [5, 2], jumpable: false },
+      { x: 825, y: 540, radius: 34, sprite: [4, 2], jumpable: true },
+      { x: 890, y: 415, radius: 42, sprite: [5, 2], jumpable: false },
+      { x: 315, y: 315, radius: 28, sprite: [4, 2], jumpable: true },
+      { x: 650, y: 635, radius: 30, sprite: [4, 2], jumpable: true },
+      { x: 1140, y: 585, radius: 36, sprite: [5, 2], jumpable: false }
+    ]
+  }
+};
+
+let currentLevelId = "1";
+let CRATERS = [];
+let GAPS = [];
+let PLATFORMS = [];
+let RAMPS = [];
+let DANGER_ZONES = [];
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d");
 const liveStatus = document.querySelector("#live-status");
 const oxygenStatus = document.querySelector("#oxygen-status");
 const assetStatus = document.querySelector("#asset-status");
+const missionSubtitle = document.querySelector("#mission-subtitle");
+const levelButtons = document.querySelectorAll("[data-level]");
 
 const assets = {
   background: loadImage("assets/moon_rescue_background.svg", "lunar background"),
@@ -55,26 +120,14 @@ const player = {
   oxygen: MAX_OXYGEN
 };
 
-const survivors = [
-  { name: "Leena Park", x: 1070, y: 475, injured: true, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 }
-];
-
-const oxygenTanks = [
-  { x: 550, y: 574, collected: false }
-];
-
-const obstacles = [
-  { x: 430, y: 545, radius: 32, sprite: [4, 2], jumpable: true },
-  { x: 670, y: 545, radius: 42, sprite: [5, 2], jumpable: false },
-  { x: 840, y: 440, radius: 30, sprite: [4, 2], jumpable: true },
-  { x: 960, y: 610, radius: 38, sprite: [5, 2], jumpable: false },
-  { x: 560, y: 325, radius: 28, sprite: [4, 2], jumpable: true }
-];
+const survivors = [];
+const oxygenTanks = [];
+const obstacles = [];
 
 const keys = new Set();
 const pressed = new Set();
 let scannerTime = 0;
-let message = "Level 1: locate Leena Park with F, then rescue her with E.";
+let message = "";
 let messageTime = 7;
 let paused = false;
 let mapOpen = false;
@@ -106,6 +159,39 @@ function setMessage(text, duration) {
   message = text;
   messageTime = duration;
   liveStatus.textContent = text;
+}
+
+function loadLevel(levelId) {
+  const definition = LEVELS[levelId];
+  if (!definition) throw new RangeError("Unknown Moon Rescue level: " + levelId);
+
+  currentLevelId = levelId;
+  CRATERS = definition.craters;
+  GAPS = definition.gaps;
+  PLATFORMS = definition.platforms;
+  RAMPS = definition.ramps;
+  DANGER_ZONES = definition.dangerZones;
+  survivors.splice(0, survivors.length, ...definition.survivors.map(function (survivor) {
+    return {
+      ...survivor,
+      locationKnown: false,
+      rescued: false,
+      rescuing: false,
+      rescueTime: 0
+    };
+  }));
+  oxygenTanks.splice(0, oxygenTanks.length, ...definition.oxygenTanks.map(function (tank) {
+    return { ...tank, collected: false };
+  }));
+  obstacles.splice(0, obstacles.length, ...definition.obstacles);
+
+  levelButtons.forEach(function (button) {
+    button.setAttribute("aria-pressed", String(button.dataset.level === levelId));
+  });
+  missionSubtitle.textContent = definition.subtitle;
+  document.title = "Moon Rescue — " + definition.name;
+  resetGame();
+  setMessage(definition.briefing, 7);
 }
 
 function keyDown(event) {
@@ -321,7 +407,7 @@ function completeRescue(survivor) {
   player.animationState = "standing";
   const rescuedCount = survivors.filter(function (crewMember) { return crewMember.rescued; }).length;
   if (rescuedCount === survivors.length) {
-    setMessage("Level 1 complete! Leena Park is safe. Return to Selene Station!", 8);
+    setMessage(LEVELS[currentLevelId].completeMessage, 8);
   } else {
     setMessage(survivor.name + " is aboard and safe. " + (survivors.length - rescuedCount) + " still need rescue.", 4);
   }
@@ -353,11 +439,12 @@ function drainOxygen(deltaTime) {
 }
 
 function resetGame() {
+  const start = LEVELS[currentLevelId].start;
   Object.assign(player, {
-    x: 190,
-    y: 545,
-    safeX: 190,
-    safeY: 545,
+    x: start.x,
+    y: start.y,
+    safeX: start.x,
+    safeY: start.y,
     elevation: 0,
     facing: "down",
     animationState: "standing",
@@ -389,7 +476,7 @@ function resetGame() {
   displayedOxygenSecond = -1;
   keys.clear();
   pressed.clear();
-  setMessage("Rescue restarted. Manage your suit oxygen and collect the refill tank.", 5);
+  setMessage(LEVELS[currentLevelId].briefing, 5);
 }
 
 function update(deltaTime) {
@@ -892,7 +979,7 @@ function drawHud() {
   context.textBaseline = "top";
   context.fillStyle = "#74e1df";
   context.font = "700 14px Segoe UI, Arial, sans-serif";
-  context.fillText("LEVEL 1  /  MAIN RESCUE", 38, 31);
+  context.fillText(LEVELS[currentLevelId].hudLabel, 38, 31);
   context.fillStyle = "#f0f3f5";
   context.font = "600 18px Segoe UI, Arial, sans-serif";
   context.fillText("Signals located: " + locatedCount + " / " + survivors.length
@@ -979,7 +1066,7 @@ function drawMapOverlay() {
 
   context.fillStyle = "#f0f5f6";
   context.font = "700 20px Segoe UI, Arial, sans-serif";
-  context.fillText("LEVEL 1 / LEENA PARK RESCUE", panel.x + 24, panel.y + 32);
+  context.fillText(LEVELS[currentLevelId].mapTitle, panel.x + 24, panel.y + 32);
   context.textAlign = "right";
   context.fillStyle = "#9eafbc";
   context.font = "14px Segoe UI, Arial, sans-serif";
@@ -1118,6 +1205,12 @@ window.addEventListener("blur", function () {
   pressed.clear();
 });
 window.addEventListener("resize", resizeCanvas);
+levelButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
+    loadLevel(button.dataset.level);
+  });
+});
 
+loadLevel(currentLevelId);
 resizeCanvas();
 requestAnimationFrame(frame);
