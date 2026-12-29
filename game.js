@@ -17,17 +17,12 @@ const SCAN_DURATION = 2.8;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
 const CRATERS = [
-  { x: 355, y: 430, radiusX: 78, radiusY: 28, label: "MAIN CRATER" },
-  { x: 615, y: 320, radiusX: 48, radiusY: 22, label: "SHALLOW CRATER" },
-  { x: 1120, y: 490, radiusX: 54, radiusY: 24, label: "RIM CRATER" }
+  { x: 590, y: 365, radiusX: 76, radiusY: 28, label: "NORTH CRATER" }
 ];
-const GAPS = [{ x: 485, y: 545, width: 82, height: 62 }];
-const PLATFORMS = [{ x: 820, y: 235, width: 225, height: 155, elevation: 1 }];
-const RAMPS = [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 58 }];
-const DANGER_ZONES = [
-  { id: "loose-regolith", x: 625, y: 610, radiusX: 100, radiusY: 48, label: "loose regolith", speedMultiplier: 0.62 },
-  { id: "dust-plume", x: 970, y: 520, radiusX: 78, radiusY: 48, label: "dust plume", speedMultiplier: 0.72 }
-];
+const GAPS = [];
+const PLATFORMS = [];
+const RAMPS = [];
+const DANGER_ZONES = [];
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d");
@@ -61,9 +56,7 @@ const player = {
 };
 
 const survivors = [
-  { name: "Leena Park", x: 700, y: 355, injured: true, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 },
-  { name: "Nia Velez", x: 1015, y: 330, injured: false, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 },
-  { name: "Omar Chen", x: 1005, y: 565, injured: false, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 }
+  { name: "Leena Park", x: 1070, y: 475, injured: true, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 }
 ];
 
 const oxygenTanks = [
@@ -71,19 +64,17 @@ const oxygenTanks = [
 ];
 
 const obstacles = [
-  { x: 430, y: 440, radius: 34, sprite: [4, 2], jumpable: true },
-  { x: 570, y: 400, radius: 40, sprite: [5, 2], jumpable: false },
-  { x: 825, y: 540, radius: 34, sprite: [4, 2], jumpable: true },
-  { x: 890, y: 415, radius: 42, sprite: [5, 2], jumpable: false },
-  { x: 315, y: 315, radius: 28, sprite: [4, 2], jumpable: true },
-  { x: 650, y: 635, radius: 30, sprite: [4, 2], jumpable: true },
-  { x: 1140, y: 585, radius: 36, sprite: [5, 2], jumpable: false }
+  { x: 430, y: 545, radius: 32, sprite: [4, 2], jumpable: true },
+  { x: 670, y: 545, radius: 42, sprite: [5, 2], jumpable: false },
+  { x: 840, y: 440, radius: 30, sprite: [4, 2], jumpable: true },
+  { x: 960, y: 610, radius: 38, sprite: [5, 2], jumpable: false },
+  { x: 560, y: 325, radius: 28, sprite: [4, 2], jumpable: true }
 ];
 
 const keys = new Set();
 const pressed = new Set();
 let scannerTime = 0;
-let message = "Press F to locate a distress signal. Use M to open the map.";
+let message = "Level 1: locate Leena Park with F, then rescue her with E.";
 let messageTime = 7;
 let paused = false;
 let mapOpen = false;
@@ -330,7 +321,7 @@ function completeRescue(survivor) {
   player.animationState = "standing";
   const rescuedCount = survivors.filter(function (crewMember) { return crewMember.rescued; }).length;
   if (rescuedCount === survivors.length) {
-    setMessage("All astronauts rescued. Return to Selene Station!", 8);
+    setMessage("Level 1 complete! Leena Park is safe. Return to Selene Station!", 8);
   } else {
     setMessage(survivor.name + " is aboard and safe. " + (survivors.length - rescuedCount) + " still need rescue.", 4);
   }
@@ -901,7 +892,7 @@ function drawHud() {
   context.textBaseline = "top";
   context.fillStyle = "#74e1df";
   context.font = "700 14px Segoe UI, Arial, sans-serif";
-  context.fillText("SELENE RESCUE  /  FIELD TEST", 38, 31);
+  context.fillText("LEVEL 1  /  MAIN RESCUE", 38, 31);
   context.fillStyle = "#f0f3f5";
   context.font = "600 18px Segoe UI, Arial, sans-serif";
   context.fillText("Signals located: " + locatedCount + " / " + survivors.length
@@ -988,7 +979,7 @@ function drawMapOverlay() {
 
   context.fillStyle = "#f0f5f6";
   context.font = "700 20px Segoe UI, Arial, sans-serif";
-  context.fillText("SELENE SURVEY MAP", panel.x + 24, panel.y + 32);
+  context.fillText("LEVEL 1 / LEENA PARK RESCUE", panel.x + 24, panel.y + 32);
   context.textAlign = "right";
   context.fillStyle = "#9eafbc";
   context.font = "14px Segoe UI, Arial, sans-serif";
