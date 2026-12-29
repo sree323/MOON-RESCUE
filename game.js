@@ -13,6 +13,7 @@ const MAX_OXYGEN = 180;
 const OXYGEN_DRAIN_RATE = 1;
 const OXYGEN_TANK_REFILL = 45;
 const OXYGEN_TANK_INTERACTION_RADIUS = 68;
+const SCAN_DURATION = 2.8;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
 const CRATERS = [
@@ -250,7 +251,7 @@ function scanForSurvivors() {
   }
 
   scannerTarget = target || null;
-  scannerTime = 2.8;
+  scannerTime = SCAN_DURATION;
   if (!target) {
     setMessage("MIRA: no unanswered distress signals remain.", 3);
     return;
@@ -318,7 +319,7 @@ function tryInteraction() {
     return;
   }
 
-  setMessage("Move closer to an astronaut or oxygen tank to interact.", 2.5);
+  setMessage("Scan first, then move close to a located astronaut or oxygen tank.", 2.5);
 }
 
 function completeRescue(survivor) {
@@ -450,6 +451,7 @@ function update(deltaTime) {
     keys.clear();
     setMessage(mapOpen ? "Survey map open. Press M to return to the lunar surface." : "Survey map closed.", 3);
   }
+  if (isPressed("KeyF")) scanForSurvivors();
   if (mapOpen) {
     pressed.clear();
     return;
@@ -466,10 +468,6 @@ function update(deltaTime) {
   if (isPressed("Space") && player.jumpTime <= 0) {
     player.jumpTime = JUMP_DURATION;
     setMessage("Jump!", 0.8);
-  }
-
-  if (isPressed("KeyF")) {
-    scanForSurvivors();
   }
 
   if (isPressed("KeyE")) {
@@ -789,7 +787,7 @@ function drawObjects() {
     context.restore();
 
     if (scannerTime > 0 && scannerTarget === survivor) {
-      const pulse = (2.4 - scannerTime) / 2.4;
+      const pulse = (SCAN_DURATION - scannerTime) / SCAN_DURATION;
       context.beginPath();
       context.arc(drawX, drawY - 8, 30 + pulse * 48, 0, Math.PI * 2);
       context.strokeStyle = "rgba(110, 241, 231, " + (1 - pulse * .7) + ")";
@@ -1067,6 +1065,13 @@ function drawMapOverlay() {
     if (!survivor.locationKnown || survivor.rescued) return;
     const x = mapX(survivor.x);
     const y = mapY(survivor.y);
+    if (scannerTarget === survivor && scannerTime > 0) {
+      context.beginPath();
+      context.arc(x, y, 14 + (1 - scannerTime / SCAN_DURATION) * 7, 0, Math.PI * 2);
+      context.strokeStyle = "#b9fff5";
+      context.lineWidth = 2;
+      context.stroke();
+    }
     context.beginPath();
     context.arc(x, y, 8, 0, Math.PI * 2);
     context.fillStyle = survivor.injured ? "#f0a94f" : "#70e7ed";

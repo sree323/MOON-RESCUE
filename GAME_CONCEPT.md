@@ -62,7 +62,7 @@ Each mission presents a clear primary objective and optional objectives:
 
 - The rover moves in four directions on a top-down map.
 - Open ground is easiest to cross. Craters, rocks, slopes, and damaged structures slow or block movement.
-- The route scanner reveals nearby terrain and points toward detected distress signals; it does not reveal the entire map at once.
+- The scanner locates the nearest unknown distress signal, reports its bearing and approximate distance, and reveals it on the survey map.
 - A collision with a major obstacle stops the rover. Repeated impacts damage it and can force an early return.
 
 ### Resources
@@ -437,13 +437,14 @@ The browser prototype is available from [index.html](index.html), with input and
 
 - **W / A / S / D** or **Arrow keys:** Walk Rin in four directions. Diagonal movement is normalized so it does not increase speed.
 - **Space:** Jump. The hop is animated with a ground shadow and lets Rin clear small rocks and marked gaps; large boulders remain impassable.
-- **F:** Emit a scanner pulse that briefly highlights stranded astronauts.
+- **F:** Scan to reveal the nearest unknown distress signal and get a bearing/distance report.
+- **M:** Open the survey map to see Rin, terrain, and located survivors.
 - **E:** Rescue the closest astronaut within interaction range, or collect a nearby oxygen tank when no survivor is in range.
 - **Esc:** Pause and resume the field test.
 
 ### Rescue interaction behavior
 
-- The field test has three stranded astronauts, including one injured crew member, each with a visible proximity marker.
+- The field test has three stranded astronauts, including one injured crew member. Scanning reveals their locations and proximity markers one at a time.
 - Rescuing a nearby target plays a short rescue animation, then marks them safe, updates the rescue counter, and announces the remaining crew count.
 - Rescuing all targets displays the return-to-station objective.
 - The Canvas and keyboard help text expose the controls; status messages are also announced through an accessible live region.
@@ -453,7 +454,7 @@ The browser prototype is available from [index.html](index.html), with input and
 - Keyboard movement works in all four directions and does not scroll the page when using arrows or Space.
 - Space triggers a jump once per key press; holding it does not repeatedly trigger jumps.
 - Jumping clears small rocks but does not allow passage through large boulders.
-- F produces a temporary scan effect; E rescues only a nearby, unrescued target or collects a nearby oxygen tank.
+- F locates the next signal; M shows discovered targets; E rescues only a nearby, located target or collects a nearby oxygen tank.
 - Escape visibly pauses and resumes gameplay; all required SVG assets load without external network access.
 
 ## 17. Phase 8: Character and rescue animations
@@ -571,3 +572,25 @@ Rin starts with **180 seconds** of suit oxygen. The reserve decreases in real ti
 - Collecting the refill tank restores oxygen without exceeding the maximum and removes the tank from the world.
 - Oxygen depletion stops gameplay and offers a working restart; restarting resets the mission and oxygen to full.
 - Oxygen state does not interrupt the rescue animation or cause asset/render errors.
+
+## 22. Phase 13: Distress locating and rescue system
+
+The scanner and rescue loop now supports discovering crew in the lunar field rather than showing every survivor from the start.
+
+### Locate and rescue flow
+
+1. Press **F** to scan for the nearest stranded astronaut whose signal has not yet been located.
+2. MIRA reports the astronaut's name, approximate distance, and compass bearing. The scan reveals that survivor in the world and on the survey map.
+3. Press **M** to open or close the survey map. It shows Rin, hazards, the ramp/platform, and only the survivor signals already located.
+4. Travel to the located astronaut, using terrain and the oxygen reserve to choose a route.
+5. Press **E** within rescue range on the same elevation to begin the rescue animation. Unlocated or already rescued astronauts cannot be selected.
+6. Scan again to locate the next unknown signal; the HUD tracks located signals and completed rescues separately.
+
+### Phase 13 acceptance checks
+
+- Unlocated astronauts are hidden from the world, collision system, and map until detected by a scanner sweep.
+- F reveals the nearest unknown survivor, reports a valid compass bearing/distance, and pulses the selected target.
+- Repeated scans locate the remaining survivors; scans after all have been found reacquire the nearest unrescued signal.
+- M toggles a survey map with Rin's location, static hazards, elevation route, and only discovered survivor markers.
+- E starts a rescue only for a located, nearby survivor on Rin's elevation; rescued survivors leave the active target list.
+- Scanner, map, rescue, oxygen drain, pause, and restart interactions work together without script or asset errors.
