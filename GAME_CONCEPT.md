@@ -1,0 +1,429 @@
+# Moon Rescue — Phase 1: Game Concept and Planning
+
+## 1. Game at a glance
+
+- **Genre:** 2D top-down exploration and rescue adventure
+- **Setting:** A lunar research region after a catastrophic dust storm
+- **Player:** The pilot of a small search-and-rescue rover
+- **Audience:** Players who enjoy exploration, light resource management, and mission-based challenges
+- **Core experience:** Search dangerous lunar terrain, help stranded crew members, and bring everyone safely back to base
+- **Mode:** Single-player
+
+## 2. High concept
+
+In **Moon Rescue**, the player pilots a rescue rover across the Moon after a dust storm disables several research outposts. The storm has cut communications, damaged equipment, and scattered the crew. Players follow distress signals, navigate hazardous terrain, stabilize survivors, and make difficult decisions about limited oxygen, battery power, and cargo space.
+
+The focus is on thoughtful preparation and safe, satisfying rescues rather than combat. Every trip away from base is a balance between how many people and supplies the rover can carry and how much time and power remain.
+
+## 3. Storyline
+
+The year is 2089. During a crewed expedition near the Moon's south pole, the *Asteria* mission lander suffers a catastrophic engine failure while transporting astronauts between the Selene Research Station and a nearby survey site. The lander crashes, its emergency ascent vehicle is damaged, and the impact scatters the crew across the surrounding terrain. A dust storm then disrupts communications and damages the station's surface systems.
+
+The player is **Rin Okafor**, Selene Station's rescue rover pilot. Rin takes the compact *Wayfinder* out from the station to locate the survivors. Each astronaut has a limited oxygen reserve in their suit, and some are sheltering in damaged equipment that cannot keep them safe indefinitely. The station AI, **MIRA**, can relay partial coordinates, but the damaged network means Rin must search, choose routes, and decide who to reach first.
+
+Rin's immediate goal is to find the stranded astronauts and bring them to a functioning safe habitat before their oxygen runs out. Along the way, Rin recovers the lander's emergency beacon and repairs communication relays to locate the remaining crew. The final rescue reaches the crash site as the last distress signals fade.
+
+The ending reflects how many astronauts were rescued and whether Rin restored the beacon and station systems in time.
+
+## 4. Player goals and objectives
+
+### Main objective
+
+Locate and rescue the stranded astronauts before their suit oxygen runs out; restore the emergency beacon to help find the remaining crew.
+
+### Mission objectives
+
+Each mission presents a clear primary objective and optional objectives:
+
+- **Primary:** Locate and return the named survivor or survivors to a safe habitat.
+- **Support:** Restore a relay, deliver medical supplies, or repair a route obstruction.
+- **Optional:** Retrieve research samples or spare parts, rescue an additional crew member, or complete the mission with extra supplies remaining.
+
+### Long-term progression
+
+- Unlock new map areas as communications and routes are restored.
+- Earn parts and supplies for completing missions and optional objectives.
+- Improve the rover between missions, choosing upgrades such as a larger battery, stronger suspension, a better scanner, or an additional passenger seat.
+- Keep track of rescued crew, recovered equipment, and station condition in the mission log.
+
+## 5. Core gameplay loop
+
+1. **Prepare at base:** Review the mission briefing, choose rover upgrades, and load supplies.
+2. **Travel:** Drive to the search area while watching the map, terrain, battery, and oxygen reserves.
+3. **Search:** Scan for distress signals, inspect landmarks, and choose a safe route.
+4. **Assist:** Reach the survivor, clear hazards if needed, and provide medical or repair supplies.
+5. **Rescue:** Escort the survivor to the rover or a nearby safe shelter.
+6. **Return:** Bring rescued crew and recovered supplies back to base before resources run out.
+7. **Review:** Receive a mission result, update the crew roster, and prepare for the next mission.
+
+## 6. Gameplay rules
+
+### Movement and terrain
+
+- The rover moves in four directions on a top-down map.
+- Open ground is easiest to cross. Craters, rocks, slopes, and damaged structures slow or block movement.
+- The route scanner reveals nearby terrain and points toward detected distress signals; it does not reveal the entire map at once.
+- A collision with a major obstacle stops the rover. Repeated impacts damage it and can force an early return.
+
+### Resources
+
+- **Battery:** Powers movement, scanning, and repairs. It recharges at base and at designated charging points.
+- **Oxygen:** Represents the safe operating time available for the pilot and rescued passengers outside a habitat. It decreases while away from safety.
+- **Medical supplies:** Needed to stabilize some survivors before they can travel.
+- **Cargo space:** Limits how many passengers and supply crates the rover can carry at one time.
+- Resources are replenished at base. Mission pickups are limited and should be used deliberately.
+
+### Survivors
+
+- A survivor must be located and approached before the player can interact with them.
+- Injured survivors must be stabilized with a medical kit before boarding.
+- Each stranded survivor has an oxygen reserve that continues to run down while they await rescue. The mission HUD and radio updates communicate urgency; reaching a survivor sooner preserves their chance of survival.
+- Survivors can ride in the rover or wait at a marked safe shelter if the rover is full.
+- A survivor left in an unsafe location remains at risk; the mission briefing identifies urgent cases.
+- Mission success requires bringing every required survivor to the station or an explicitly designated safe habitat.
+
+### Mission outcomes
+
+- **Success:** Complete all primary objectives and return required survivors safely.
+- **Partial success:** Return to base without completing every optional objective, or secure some survivors while others remain for a later attempt.
+- **Failure:** The rover is disabled, the pilot's oxygen runs out, or a required survivor's oxygen reserve expires before rescue. The mission ends and can be retried; rescued crew are not permanently removed from the story.
+- Optional objectives improve the mission rating and provide extra upgrade parts, but are not required to continue.
+
+## 7. Player controls
+
+The initial control scheme uses a keyboard and should be remappable if controller support is added later.
+
+| Action | Keyboard |
+| --- | --- |
+| Drive up / down / left / right | **W / S / A / D** or **Arrow keys** |
+| Interact, board, or assist | **E** |
+| Use scanner | **Space** |
+| Open map and objectives | **M** |
+| Pause | **Esc** |
+
+The rover stops when no movement key is held. Interaction prompts appear when the player is close enough to a survivor, console, supply crate, or charging point.
+
+## 8. Rescue mission: “Shackleton Outpost”
+
+### Briefing
+
+A storm has damaged the Shackleton Outpost's power system. Technician **Leena Park** is sheltering nearby with a sprained leg, while two researchers are waiting at an emergency beacon farther along a crater ridge. The outpost's short-range relay is still transmitting, but its signal is fading.
+
+### Primary objectives
+
+1. Reach Shackleton Outpost.
+2. Find Leena and stabilize her with a medical kit.
+3. Rescue the two researchers at the crater-ridge beacon.
+4. Return all three survivors to Selene Station.
+
+### Optional objectives
+
+- Repair the outpost relay to improve scanner range for later missions.
+- Recover a spare battery pack from the outpost storage room.
+- Return with the rover above half battery.
+
+### Mission flow
+
+1. **Load out:** The player chooses whether to bring an extra medical kit or cargo capacity for the spare battery.
+2. **Navigate:** The scanner points toward the outpost, while crater edges and loose rocks create route choices.
+3. **First rescue:** Leena needs treatment before boarding. The player can use a kit immediately or search the outpost for a replacement.
+4. **Relay decision:** Repairing the relay costs time and battery but reveals the beacon route more clearly.
+5. **Second pickup:** The two researchers share one beacon shelter. Their combined passenger count may require the player to use the rover's full capacity.
+6. **Return:** The player chooses a direct, rough route or a longer, safer route back to the station.
+7. **Debrief:** The station roster and available upgrade parts update according to completed objectives.
+
+### Mission completion
+
+The mission is complete when all three survivors reach Selene Station. Optional objectives affect the reward but do not change the primary success condition.
+
+## 9. Initial content scope
+
+The first playable version should include:
+
+- One controllable rover and one lunar map area.
+- A base, one damaged outpost, one safe shelter, and a return route.
+- One scanner interaction, one repair interaction, and one survivor-assistance interaction.
+- Battery and oxygen indicators, a simple map, objective markers, and mission success/failure screens.
+- The “Shackleton Outpost” mission as a complete start-to-finish playable loop.
+
+Additional missions, upgrades, story branches, and controller support can be planned after this core rescue loop is playable and tested.
+
+## 10. Phase 1 planning decisions
+
+- Keep the experience focused on rescue, navigation, and resource decisions; do not add combat to the initial scope.
+- Make mission failure recoverable so players can retry without losing story progress permanently.
+- Teach controls and resource use in the first mission before introducing more dangerous terrain.
+- Ensure every required survivor can be rescued with the supplies and capacity available in the mission.
+- Build the first mission as a small vertical slice to validate movement, scanning, interaction, rescue, and return-to-base gameplay before expanding the campaign.
+
+## 11. Phase 2: Technical and production requirements
+
+These are proposed targets for the first playable browser version. Confirm them against the selected browser versions and test hardware before release.
+
+### Target platform and display
+
+- **Initial platform:** Desktop/laptop web browsers on 64-bit Windows 10 or 11.
+- **Supported browsers:** Current stable Chrome, Edge, and Firefox versions.
+- **Display orientation:** Landscape, 16:9.
+- **Design resolution:** 1280 × 720 logical pixels.
+- **Reference resolution:** 1920 × 1080.
+- **Scaling:** Size the game canvas responsively, preserve the 16:9 play area, and scale UI cleanly at larger resolutions without cropping objectives on smaller displays.
+- **Input:** Keyboard; mouse may be used for menus. Gamepad support is a later milestone.
+- **Presentation:** Run in a browser tab; provide an in-game fullscreen option where supported.
+
+### Recommended software and programming tools
+
+- **Core technology:** HTML for the page and accessible controls, CSS for menus and interface styling, and JavaScript ES modules for game logic.
+- **Rendering:** HTML Canvas 2D API for the lunar world, rover, survivors, effects, and world-space markers. Use `requestAnimationFrame` for the render loop.
+- **Code editor:** Visual Studio Code with built-in JavaScript and HTML/CSS support.
+- **Testing and debugging:** Browser developer tools for console errors, performance profiling, responsive layout checks, and accessibility inspection.
+- **Version control:** Git, with source assets and project files tracked and generated build files excluded where appropriate.
+- **2D art:** Krita for painted/illustrated assets; Aseprite is an optional alternative if the art direction changes to pixel art.
+- **Audio editing:** Audacity for trimming and preparing sound effects and music.
+- **Asset pipeline:** Keep editable source art/audio separate from browser-ready exports. Use PNG for raster graphics, SVG for scalable interface art, and OGG for compressed audio.
+
+### Development hardware
+
+Recommended minimum workstation for building and testing the initial game:
+
+- 64-bit, four-core processor.
+- 8 GB RAM.
+- Integrated graphics capable of hardware-accelerating a modern web browser.
+- 5 GB of free storage for the project, editor, and imported assets.
+- 1280 × 720 display.
+
+An SSD and 16 GB RAM are recommended for a smoother editor and asset workflow.
+
+### Player hardware requirements
+
+**Minimum target**
+
+- 64-bit dual-core processor.
+- 4 GB RAM.
+- Integrated graphics capable of hardware-accelerating a supported browser.
+- 1 GB free storage.
+- 1280 × 720 display.
+- Windows 10 64-bit.
+
+**Recommended target**
+
+- 64-bit quad-core processor.
+- 8 GB RAM.
+- Integrated graphics or entry-level dedicated graphics capable of hardware-accelerating a supported browser.
+- 1 GB free storage.
+- 1920 × 1080 display.
+- Windows 10 or 11 64-bit.
+
+These targets are provisional and must be validated in supported browsers on representative minimum-spec hardware.
+
+### Required game assets
+
+- **Environment:** Lunar ground tiles, crater edges, rocks, slopes, outpost interiors/exteriors, station/base, shelters, beacon, and charging points.
+- **Gameplay objects:** Rescue rover, scanner/relay consoles, medical kits, battery packs, repair parts, and mission markers.
+- **Characters:** Pilot portrait or avatar, survivor sprites, and distinct visual states for waiting, injured, stabilized, and rescued crew.
+- **Effects:** Scanner pulse, distress beacon signal, dust/storm visibility effect, repair feedback, and clear success/failure feedback.
+- **Interface:** Main menu, mission briefing, map, objective tracker, battery and oxygen indicators, passenger/cargo status, interaction prompts, pause menu, and debrief screen.
+- **Audio:** Rover movement, scanner, interaction, repair, alert cues, interface feedback, ambient lunar/outpost audio, and a restrained music track.
+- **Text and fonts:** Readable interface font with a license permitting distribution; provide all required font license notices.
+
+### Asset conventions
+
+- Use a consistent, readable 2D illustrated style with strong contrast between traversable ground, hazards, interactable objects, and objective markers.
+- Use a **64 × 64 pixel tile grid** as the initial map-authoring unit. Characters and the rover may span multiple tiles.
+- Export sprites and tile art as transparent PNGs; group related images into atlases when supported by the engine.
+- Export sound effects and music as OGG, keeping source recordings/projects in the editable asset folder.
+- Use descriptive, lowercase names with underscores (for example, `rover_idle.png` and `scanner_ping.ogg`).
+- Track the source, author, and usage license for every externally sourced asset. Do not ship unlicensed placeholder art or audio.
+
+### Performance and quality targets
+
+- Target **60 frames per second** at 1280 × 720 on recommended hardware.
+- Maintain at least **30 frames per second** at 1280 × 720 on minimum target hardware during the busiest planned scene.
+- Keep gameplay input responsive, with no sustained frame-time spikes during rover movement, scanning, or mission interactions.
+- Keep the initial downloadable game below **100 MB** and load the first playable mission within **10 seconds** on minimum target hardware.
+- Avoid unnecessary full-screen effects and continuously active processing; profile the production browser build, not only during development.
+- Test windowed and fullscreen modes at 1280 × 720 and 1920 × 1080, including UI readability and aspect-ratio behavior.
+
+### Phase 2 acceptance checks
+
+- The game runs in current stable Chrome, Edge, and Firefox without requiring an engine runtime or browser extension.
+- The game can be served as a static website and launches from a clean browser session.
+- The first mission runs at the minimum frame-rate target on minimum-spec hardware.
+- All required art, audio, and fonts have documented sources and distribution rights.
+- Controls, HUD, map, and mission prompts remain readable at both target resolutions.
+
+## 12. Phase 3: Storyline and narrative structure
+
+### Story premise
+
+After an accident destroys the *Asteria* lander's ability to return to the station, its astronauts are scattered across the Moon. Their suit oxygen is limited, the storm is weakening communications, and the player must pilot the *Wayfinder* to find and rescue them before their reserves run out.
+
+### Main characters
+
+- **Rin Okafor — Player character:** Selene Station's trained rescue rover pilot. Rin must make fast, careful decisions under pressure.
+- **Commander Nia Velez — Mission commander:** Coordinates the crew after the crash and helps identify who is still alive.
+- **Dr. Leena Park — Systems engineer:** Injured near the damaged outpost; can help restore the emergency beacon once rescued.
+- **MIRA — Station AI:** Provides incomplete maps, suit telemetry, and radio guidance as station relays fail.
+
+### Narrative progression
+
+1. **The accident:** An opening sequence shows the *Asteria* lander's engine failure, crash, and crew separation. Rin receives the first fragmented distress call at Selene Station.
+2. **First signal:** Rin launches in the *Wayfinder* and rescues the nearest astronaut, learning to scan, navigate hazards, and monitor oxygen warnings.
+3. **Fading telemetry:** MIRA detects several weak suit signals. The player chooses routes and rescue order based on distance, terrain, and remaining oxygen.
+4. **Beacon recovery:** Rin reaches the damaged outpost, rescues Leena, and repairs the emergency beacon. The repaired beacon reveals the crash site's remaining survivors.
+5. **Final extraction:** Rin drives to the crash site through worsening conditions and brings the remaining astronauts to a safe habitat before their oxygen reserves expire.
+6. **Resolution:** The crew reunites at Selene Station. The ending varies with the number of astronauts rescued and whether the beacon and station systems were restored.
+
+### Narrative and gameplay rules
+
+- Oxygen countdowns should create urgency without hiding information: show each known survivor's status and provide clear radio or HUD warnings as reserves become critical.
+- Rescue order is a meaningful player choice. Short routes may be hazardous; safer routes may cost precious time.
+- A survivor's oxygen timer pauses once they reach a functioning safe habitat. Boarding the rover alone does not stop the timer unless the rover's life-support system is active.
+- The player receives enough information and resources to save all required astronauts on a successful run; optional rescues and repairs add challenge but do not make the main outcome unfair.
+- If an astronaut's oxygen expires, record the consequence in the mission result and allow a retry, preserving the game's hopeful rescue focus.
+
+## 13. Phase 4: Moon environment design
+
+### Visual direction
+
+Create a clear, stylized lunar landscape that feels isolated and dangerous while keeping rescue targets, routes, and hazards easy to read. The playable view remains top-down. Distant ridgelines and the blackness of space provide visual depth around the traversable surface without turning the level into a side-view platform.
+
+### Environment layers
+
+1. **Outer-space backdrop:** A near-black navy background with sparse, small stars. Keep stars subtle and mostly fixed so they do not compete with gameplay.
+2. **Distant lunar mountains:** Broad, muted gray-blue ridges near the edges of the playable terrain. Use soft silhouettes and low contrast to suggest distance; these are background scenery and not collision geometry.
+3. **Lunar surface:** A dark charcoal-gray base with restrained variation in tone, scattered dust texture, and patches of lighter regolith. Keep surface contrast low enough that characters and interactable objects stand out.
+4. **Terrain and hazards:** Craters, crater rims, boulders, ridges, and broken ground drawn with consistent light direction. Clearly distinguish walkable slopes from impassable steep crater walls.
+5. **Mission objects:** Station structures, shelters, the crashed lander, beacon, relay, and supply caches use recognizable shapes and brighter accent colors.
+6. **Gameplay overlays:** Scanner pulses, distress indicators, route cues, interaction prompts, and oxygen warnings render above the world and remain legible during movement.
+
+### Surface features and readability
+
+- **Craters:** Use nested elliptical or irregular rings, a lighter raised rim, and a darker interior to communicate depth. Mark impassable rims consistently; reserve shallow crater paths for traversable routes.
+- **Mountains and ridges:** Use layered, angular silhouettes with restrained highlights. Treat distant ranges as decoration and mark only nearby ridge sections as gameplay obstacles.
+- **Rocks and dust:** Scatter small rocks and subtle regolith patches to break up empty ground, but keep the main route visually uncluttered.
+- **Stars and space:** Use a dark backdrop with sparse points of light and occasional distant celestial features. Avoid bright nebulae or busy star fields that reduce contrast with the HUD.
+- **Lighting:** Use a single consistent light direction for shadows. Avoid realistic atmospheric haze on the exposed surface; reserve dust visibility effects for storm events.
+- **Color cues:** Keep the moon mostly neutral gray. Use a limited, consistent accent palette for friendly/safe locations, hazards, and urgent distress signals; never communicate critical state by color alone.
+
+### Canvas implementation guidance
+
+- Draw the space and distant mountain layers first, then the surface, terrain, structures, characters, and finally the HUD/interaction overlays.
+- Use a world coordinate system and camera transform for rover movement; keep the HUD in screen coordinates so it stays fixed while the world scrolls.
+- Build reusable Canvas drawing functions or sprite assets for craters, rocks, ridges, and structures so visual style and collision footprints remain consistent.
+- Keep visual decoration separate from collision data: background mountains and stars never block movement, while crater rims and large boulders use explicit collision shapes.
+- Scale the canvas for device pixel ratio while maintaining the 1280 × 720 logical design space; test text and HUD sharpness at both 720p and 1080p.
+- Keep stars and distant scenery static or use restrained parallax. Do not animate every surface detail; prioritize smooth rover movement and readable rescue signals.
+
+### Phase 4 acceptance checks
+
+- The player can distinguish open ground, crater hazards, ridges, safe habitats, and rescue objectives at a glance.
+- Background mountains and stars add depth without obscuring the rover, survivors, or mission markers.
+- The lunar scene reads correctly at 1280 × 720 and 1920 × 1080, with the HUD fixed and legible.
+- The scene maintains the Phase 2 frame-rate target in each supported browser on minimum target hardware.
+
+## 14. Phase 5: 2D graphic design and starter assets
+
+The first art pass uses a clean, vector-based illustrated style so assets remain sharp at different canvas sizes. A starter background and transparent sprite atlas are included in the project:
+
+- [moon_rescue_background.svg](assets/moon_rescue_background.svg) — 1280 × 720 landscape backdrop with stars, distant ridges, and lunar ground.
+- [moon_rescue_sprite_sheet.svg](assets/moon_rescue_sprite_sheet.svg) — transparent 1024 × 512 atlas, arranged as eight columns by four rows of 128 × 128 cells.
+
+### Sprite atlas layout
+
+Atlas coordinates are measured from the top-left in 128-pixel cells. The table uses one-based row and column numbers. For Canvas `drawImage`, crop a cell at `((column - 1) × 128, (row - 1) × 128)` with a source size of `128 × 128`. Empty cells are reserved for later assets.
+
+| Row | Column | Sprite | Use |
+| --- | ---: | --- | --- |
+| 1 | 1 | Rover | Player vehicle |
+| 1 | 2 | Astronaut | Standard crew member |
+| 1 | 3 | Injured astronaut | Survivor needing medical assistance |
+| 1 | 4 | Oxygen tank | Portable oxygen supply |
+| 1 | 5 | Safe platform | Marked landing / shelter approach pad |
+| 1 | 6 | Habitat | Safe shelter and mission destination |
+| 1 | 7 | Distress beacon | Survivor signal and mission marker |
+| 1 | 8 | Relay | Repairable communications equipment |
+| 2 | 1 | Medical kit | Stabilize an injured survivor |
+| 2 | 2 | Battery pack | Rover energy pickup |
+| 2 | 3 | Supply crate | Recoverable mission cargo |
+| 2 | 4 | Small rock | Surface decoration / minor obstacle |
+| 2 | 5 | Boulder | Large movement obstacle |
+| 2 | 6 | Crater | Terrain hazard |
+| 2 | 7 | Crater crossing | Traversable route through rough ground |
+| 2 | 8 | Oxygen warning | Urgent survivor status indicator |
+| 3 | 1 | Scanner pulse | Search feedback effect |
+| 3 | 2 | Repair sparks | Repair interaction feedback |
+| 3 | 3 | Rescue marker | Objective waypoint |
+| 3 | 4–8 | Reserved | Future rover, crew, terrain, or effect variants |
+| 4 | 1–8 | Reserved | Future animation frames and additional objects |
+
+### Asset design rules
+
+- Keep object silhouettes recognizable at small display sizes; use a clear outline and limited highlights rather than fine surface detail.
+- Use consistent top-left lighting and soft, short shadows to match the environment illustration.
+- Keep sprites on transparent backgrounds. Do not bake labels, controls, or objective text into game art.
+- Give astronauts distinct helmet, suit, and posture silhouettes. Injury and low-oxygen states must remain identifiable without color alone.
+- Treat the safe platform as a visual marker, not automatically as a collision object. Define collision geometry separately in game data.
+- Use the crater and crossing as distinct assets: the crater communicates danger, while the crossing shows the approved traversable path.
+- Use accent colors consistently: cool cyan for safe/interactive equipment, warm amber for supplies and caution, and red for urgent oxygen warnings.
+- Create additional animation frames as separate atlas cells, keeping the same 128 × 128 cell size and anchor point for each object.
+
+### Canvas integration
+
+- Load the SVG atlas and background as image resources, then draw them with the Canvas 2D `drawImage` source-rectangle form.
+- Use the atlas table as the crop-coordinate reference; scale the 128 × 128 source art to the chosen world-space size.
+- Keep sprite art, object position, interaction range, and collision shape as separate data so art changes do not silently alter gameplay.
+- Render the background first, world objects next, and HUD/oxygen warnings last. Keep the oxygen warning visible above all world art.
+- Verify that the vector assets render correctly in each supported browser and remain crisp at 1280 × 720 and 1920 × 1080.
+
+### Phase 5 acceptance checks
+
+- The background includes the requested lunar surface, mountain ridges, stars, and outer-space backdrop.
+- The atlas contains recognizable rover, astronaut, oxygen, platform, obstacle, and mission-object sprites on transparent cells.
+- Sprite crop coordinates match the documented 128 × 128 grid with no neighboring-cell artwork in a crop.
+- Key objects and survivor states remain distinguishable at their in-game display size.
+- Background and sprite assets load without external network dependencies.
+
+## 15. Phase 6: Main astronaut character and animation
+
+### Character design
+
+The playable astronaut is **Rin Okafor**, the rescue pilot. Rin wears a light-gray EVA suit with dark joint panels, a teal-blue reflective visor, a compact oxygen backpack, gloves, and reinforced boots. A small amber station insignia and a cyan suit-status light distinguish Rin from rescued crew. Keep the suit silhouette readable at small sizes and avoid tiny details that disappear when scaled.
+
+The initial character art is [rin_character_sheet.svg](assets/rin_character_sheet.svg), a transparent **640 × 512** SVG atlas with a **5 × 4** grid of **128 × 128** cells. Rows show facing down, left, right, and up; the first column is the idle pose and the next four columns contain the walk cycle. The suit shape and equipment remain consistent in every frame and direction.
+
+### On-foot gameplay
+
+Phase 6 adds short on-foot excursions to the existing rover gameplay. Rin can leave the rover to assist a survivor, use a relay, collect nearby supplies, or board a safe habitat. The rover remains the primary way to cross long distances.
+
+- Use the existing movement keys for on-foot travel; normalize diagonal input so diagonal movement is not faster.
+- Use **E** contextually to enter/exit the rover or interact with a nearby survivor, habitat, or mission object.
+- Keep the last movement direction when Rin stops so the idle pose faces the direction of travel.
+- Suit oxygen continues to decrease while Rin is outside a life-supporting rover or safe habitat. Display the reserve clearly and warn before it becomes critical.
+- Prevent disembarking when the rover is moving or when there is no safe, reachable ground beside it.
+
+### Movement and animation behavior
+
+- Use four-direction movement: up, down, left, and right. Diagonal movement selects the closest facing direction while preserving normalized movement speed.
+- Play the four-frame directional walk cycle only while movement input is active; use the first atlas column as a stable idle pose when stationary.
+- Advance walk frames at approximately **8 frames per second**, using elapsed time rather than frame count so animation speed is consistent across performance levels.
+- Keep Rin's body centered in every 128 × 128 cell so the sprite does not jump while the animation changes.
+- Use a small, restrained vertical bob during walking; do not make idle breathing or suit lights distract from oxygen and rescue indicators.
+- Flip or rotate art only if the result keeps the visor, backpack, insignia, and lighting visually coherent. Prefer the authored directional rows.
+- Use the same movement and interaction behavior in all missions; animation must not change collision size or rescue timing.
+
+### Canvas implementation
+
+- Crop the character atlas with `((column - 1) × 128, (row - 1) × 128)` source coordinates and a `128 × 128` source size.
+- Update position from elapsed time and input; choose animation row from facing direction and animation column from the walk-cycle timer.
+- Keep the collision footprint smaller than the full sprite, centered around Rin's boots/body, so transparent padding does not catch on terrain.
+- Draw Rin above ground and below HUD/oxygen warnings. Render the rover and other world objects according to their scene depth.
+- Keep on-foot movement responsive and pause movement/animation consistently when the game is paused.
+
+### Phase 6 acceptance checks
+
+- Rin's silhouette clearly reads as an astronaut with a helmet, oxygen backpack, gloves, and boots.
+- The sprite sheet has four directions, a stable idle pose, and four visibly distinct walk poses per direction, with consistent anchors and transparent padding.
+- Movement works in all four directions; diagonal input is normalized and the idle pose matches the last facing direction.
+- Entering/exiting the rover and interacting on foot use clear contextual prompts and do not bypass oxygen rules.
+- The sprite remains crisp and readable at the game's 720p and 1080p design targets in supported browsers.
