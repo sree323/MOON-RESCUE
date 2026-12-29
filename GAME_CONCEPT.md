@@ -638,7 +638,7 @@ The existing suit-oxygen countdown doubles as the mission performance clock, so 
 
 - Award **1,000 points** only when a survivor's rescue animation finishes.
 - When every required survivor is safe, award a one-time time bonus of **10 points per displayed second of oxygen remaining**.
-- Show the current score in the HUD; announce rescue points and final time bonus in the status message.
+- Show the current score in both the HUD and mission telemetry; announce rescue points and final time bonus in the status message.
 - Keep partial rescue points on the oxygen-depletion screen. Restarting or switching levels resets the score and oxygen countdown.
 - The refill tank extends the oxygen countdown and can therefore improve the final time bonus.
 
@@ -648,3 +648,20 @@ The existing suit-oxygen countdown doubles as the mission performance clock, so 
 - The final rescue adds one time bonus calculated from the displayed oxygen seconds remaining, with no duplicate award.
 - The score display updates on rescue and shows the final score on mission completion or oxygen depletion.
 - Pausing freezes the countdown; switching levels and restarting reset both score and countdown.
+
+## 26. Phase 17: Mission telemetry and audio
+
+Visible mission telemetry keeps oxygen/time, score, and rescue progress available outside the Canvas as well as in the in-game HUD. Sound is opt-in and generated locally with the Web Audio API, so no external audio assets are required.
+
+- Display the oxygen countdown, current score, and rescued/required count in a readable telemetry strip.
+- Provide a keyboard-accessible sound toggle that enables or mutes ambient music and effects.
+- Play a soft repeating lunar-ambient melody while sound is enabled; keep it off until the player explicitly enables audio.
+- Add short effects for scanning, jumping, starting/completing a rescue, collecting oxygen, falling, and oxygen warnings.
+- Surface browser audio support or startup failures through an accessible status message.
+
+### Phase 17 acceptance checks
+
+- Oxygen, score, and rescue count are visible and update on countdown, level switch, and rescue completion.
+- The sound toggle updates its pressed state and can turn background music and effects on and off.
+- Gameplay effects respond to their matching actions, and muted/off audio produces no sound.
+- Audio starts only after a user gesture and reports unsupported or failed startup instead of silently appearing enabled.

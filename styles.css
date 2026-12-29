@@ -49,14 +49,23 @@ h1 {
   color: #a7b3c0;
 }
 
-.level-picker {
+.game-toolbar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 12px;
 }
 
-.level-picker button {
+.level-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.level-picker button,
+#sound-toggle {
   padding: 8px 13px;
   border: 1px solid #52616f;
   border-radius: 6px;
@@ -67,13 +76,15 @@ h1 {
   cursor: pointer;
 }
 
-.level-picker button[aria-pressed="true"] {
+.level-picker button[aria-pressed="true"],
+#sound-toggle[aria-pressed="true"] {
   border-color: #79e7e2;
   background: #183137;
   color: #eafafa;
 }
 
-.level-picker button:focus-visible {
+.level-picker button:focus-visible,
+#sound-toggle:focus-visible {
   outline: 2px solid #79e7e2;
   outline-offset: 2px;
 }
@@ -97,6 +108,35 @@ canvas {
 
 canvas:focus-visible {
   box-shadow: inset 0 0 0 3px #79e7e2;
+}
+
+.mission-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.telemetry-item {
+  display: grid;
+  gap: 5px;
+  padding: 11px 14px;
+  border: 1px solid #263441;
+  border-radius: 8px;
+  background: rgba(15, 22, 33, .85);
+}
+
+.telemetry-item span {
+  color: #91a1af;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.telemetry-item strong {
+  color: #f0f3f5;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .controls {
@@ -184,6 +224,18 @@ kbd {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 14px;
+  }
+
+  .mission-telemetry {
+    gap: 6px;
+  }
+
+  .telemetry-item {
+    padding: 9px;
+  }
+
+  .telemetry-item strong {
+    font-size: 1rem;
   }
 
   .controls ul {

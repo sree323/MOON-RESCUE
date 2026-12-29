@@ -16,10 +16,14 @@
       <p class="subtitle" id="mission-subtitle">Level 1: locate Leena Park and bring her back safely.</p>
     </header>
 
-    <nav class="level-picker" aria-label="Select rescue level">
-      <button type="button" data-level="1" aria-pressed="true">Level 1 · First Rescue</button>
-      <button type="button" data-level="2" aria-pressed="false">Level 2 · Crater Field</button>
-    </nav>
+    <div class="game-toolbar">
+      <nav class="level-picker" aria-label="Select rescue level">
+        <button type="button" data-level="1" aria-pressed="true">Level 1 · First Rescue</button>
+        <button type="button" data-level="2" aria-pressed="false">Level 2 · Crater Field</button>
+      </nav>
+      <button type="button" id="sound-toggle" aria-pressed="false">Sound: Off</button>
+    </div>
+    <p id="audio-status" class="visually-hidden" role="status" aria-live="polite">Sound is off.</p>
 
     <section class="game-frame" aria-label="Moon Rescue game">
       <canvas id="game" width="1280" height="720" tabindex="0"
@@ -27,8 +31,21 @@
         Your browser does not support the HTML Canvas 2D API.
       </canvas>
       <p id="live-status" class="visually-hidden" role="status" aria-live="polite"></p>
-      <p id="oxygen-status" class="visually-hidden" aria-live="off">Suit oxygen remaining: 03:00.</p>
-      <p id="score-status" class="visually-hidden" aria-live="polite">Current score: 0 points.</p>
+    </section>
+
+    <section class="mission-telemetry" aria-label="Mission performance">
+      <div class="telemetry-item">
+        <span>TIME / SUIT OXYGEN</span>
+        <strong id="oxygen-status" aria-live="off">03:00</strong>
+      </div>
+      <div class="telemetry-item">
+        <span>SCORE</span>
+        <strong id="score-status" aria-live="polite">0 points</strong>
+      </div>
+      <div class="telemetry-item">
+        <span>RESCUE STATUS</span>
+        <strong id="rescue-status" aria-live="polite">0 / 1 safe</strong>
+      </div>
     </section>
 
     <section class="controls" aria-label="Keyboard controls">

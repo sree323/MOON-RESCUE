@@ -102,8 +102,11 @@ const liveStatus = document.querySelector("#live-status");
 const oxygenStatus = document.querySelector("#oxygen-status");
 const assetStatus = document.querySelector("#asset-status");
 const scoreStatus = document.querySelector("#score-status");
+const rescueStatus = document.querySelector("#rescue-status");
 const missionSubtitle = document.querySelector("#mission-subtitle");
 const levelButtons = document.querySelectorAll("[data-level]");
+const soundToggle = document.querySelector("#sound-toggle");
+const audioStatus = document.querySelector("#audio-status");
 
 const assets = {
   background: loadImage("assets/moon_rescue_background.svg", "lunar background"),
@@ -148,6 +151,12 @@ let scannerTarget = null;
 let lastFrameTime = 0;
 let score = 0;
 let timeBonusAwarded = false;
+let audioContext = null;
+let audioEnabled = false;
+let musicTimer = null;
+let musicNoteIndex = 0;
+
+const MUSIC_NOTES = [146.83, 174.61, 220, 196, 164.81, 146.83, 130.81, 174.61];
 
 function loadImage(source, label) {
   const image = new Image();
@@ -171,6 +180,101 @@ function setMessage(text, duration) {
   message = text;
   messageTime = duration;
   liveStatus.textContent = text;
+}
+
+function playTone(frequency, duration, volume, type, endFrequency) {
+  if (!audioEnabled || !audioContext || audioContext.state !== "running") return;
+
+  const now = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = type || "sine";
+  oscillator.frequency.setValueAtTime(frequency, now);
+  if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
+  envelope.gain.setValueAtTime(0.0001, now);
+  envelope.gain.exponentialRampToValueAtTime(volume, now + Math.min(0.04, duration / 3));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  oscillator.connect(envelope);
+  envelope.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration + 0.02);
+}
+
+function playSoundEffect(effect) {
+  if (effect === "scan") {
+    playTone(680, 0.2, 0.035);
+    playTone(1040, 0.28, 0.022);
+  } else if (effect === "jump") {
+    playTone(250, 0.2, 0.025, "triangle", 420);
+  } else if (effect === "rescue-start") {
+    playTone(330, 0.18, 0.025, "sine", 460);
+  } else if (effect === "rescue") {
+    playTone(523.25, 0.45, 0.035);
+    playTone(659.25, 0.55, 0.025);
+    playTone(783.99, 0.65, 0.02);
+  } else if (effect === "oxygen") {
+    playTone(740, 0.16, 0.03);
+    playTone(988, 0.28, 0.022);
+  } else if (effect === "warning") {
+    playTone(185, 0.3, 0.035, "triangle");
+    playTone(145, 0.45, 0.03, "triangle");
+  } else if (effect === "fall") {
+    playTone(360, 0.6, 0.04, "sawtooth", 95);
+  }
+}
+
+function playMusicStep() {
+  const frequency = MUSIC_NOTES[musicNoteIndex % MUSIC_NOTES.length];
+  playTone(frequency, 0.95, 0.016, "sine");
+  if (musicNoteIndex % 4 === 0) playTone(frequency / 2, 1.25, 0.01, "triangle");
+  musicNoteIndex += 1;
+}
+
+function startBackgroundMusic() {
+  if (musicTimer !== null) window.clearInterval(musicTimer);
+  musicNoteIndex = 0;
+  playMusicStep();
+  musicTimer = window.setInterval(playMusicStep, 850);
+}
+
+async function toggleSound() {
+  if (audioEnabled) {
+    audioEnabled = false;
+    if (musicTimer !== null) {
+      window.clearInterval(musicTimer);
+      musicTimer = null;
+    }
+    soundToggle.setAttribute("aria-pressed", "false");
+    soundToggle.textContent = "Sound: Off";
+    try {
+      if (audioContext && audioContext.state !== "closed") await audioContext.suspend();
+      audioStatus.textContent = "Sound is off.";
+    } catch (error) {
+      audioStatus.textContent = "Sound turned off, but the audio device could not be suspended: " + error.message;
+    }
+    return;
+  }
+
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    soundToggle.disabled = true;
+    audioStatus.textContent = "Audio is not supported by this browser.";
+    return;
+  }
+
+  try {
+    if (!audioContext) audioContext = new AudioContextConstructor();
+    await audioContext.resume();
+  } catch (error) {
+    audioStatus.textContent = "Audio could not start: " + error.message;
+    return;
+  }
+
+  audioEnabled = true;
+  soundToggle.setAttribute("aria-pressed", "true");
+  soundToggle.textContent = "Sound: On";
+  audioStatus.textContent = "Sound is on. Ambient music and game effects are enabled.";
+  startBackgroundMusic();
 }
 
 function loadLevel(levelId) {
@@ -348,6 +452,7 @@ function compassBearing(dx, dy) {
 }
 
 function scanForSurvivors() {
+  playSoundEffect("scan");
   const undiscovered = survivors
     .filter(function (survivor) { return !survivor.locationKnown && !survivor.rescued; })
     .sort(function (a, b) {
@@ -388,6 +493,7 @@ function startFalling(x, y, reason) {
   player.moving = false;
   player.animationState = "falling";
   keys.clear();
+  playSoundEffect("fall");
   setMessage(reason, 2);
 }
 
@@ -412,6 +518,7 @@ function tryInteraction() {
     const dy = survivor.y - player.y;
     player.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
     player.animationState = "rescuing";
+    playSoundEffect("rescue-start");
     setMessage("Rescue in progress: " + survivor.name + ".", 2.5);
     return;
   }
@@ -430,6 +537,7 @@ function tryInteraction() {
     tank.collected = true;
     player.oxygen = Math.min(MAX_OXYGEN, player.oxygen + OXYGEN_TANK_REFILL);
     oxygenWarningLevel = player.oxygen > 30 ? 0 : oxygenWarningLevel;
+    playSoundEffect("oxygen");
     setMessage("Oxygen tank collected. Suit reserve replenished by 45 seconds.", 4);
     return;
   }
@@ -445,15 +553,18 @@ function completeRescue(survivor) {
   player.animationState = "standing";
   score += RESCUE_SCORE;
   const rescuedCount = survivors.filter(function (crewMember) { return crewMember.rescued; }).length;
+  rescueStatus.textContent = rescuedCount + " / " + survivors.length + " safe";
+  scoreStatus.textContent = formatScore(score) + " points";
+  playSoundEffect("rescue");
   if (rescuedCount === survivors.length) {
     const timeBonus = timeBonusAwarded ? 0 : Math.ceil(player.oxygen) * OXYGEN_TIME_BONUS;
     score += timeBonus;
     timeBonusAwarded = true;
-    scoreStatus.textContent = "Final score: " + formatScore(score) + " points.";
+    scoreStatus.textContent = formatScore(score) + " points";
     setMessage(LEVELS[currentLevelId].completeMessage + " +" + formatScore(RESCUE_SCORE)
       + " rescue, +" + formatScore(timeBonus) + " time bonus. Final score: " + formatScore(score) + ".", 8);
   } else {
-    scoreStatus.textContent = "Current score: " + formatScore(score) + " points.";
+    scoreStatus.textContent = formatScore(score) + " points";
     setMessage(survivor.name + " is aboard and safe. +" + formatScore(RESCUE_SCORE)
       + " points. " + (survivors.length - rescuedCount) + " still need rescue. Score: "
       + formatScore(score) + ".", 4);
@@ -470,15 +581,18 @@ function drainOxygen(deltaTime) {
     player.jumpTime = 0;
     player.animationState = "standing";
     keys.clear();
+    playSoundEffect("warning");
     setMessage("Suit oxygen depleted. Press R to restart the rescue.", 3600);
     return false;
   }
 
   if (player.oxygen <= 10 && previousOxygen > 10 && oxygenWarningLevel < 2) {
     oxygenWarningLevel = 2;
+    playSoundEffect("warning");
     setMessage("Critical oxygen: less than 10 seconds remain!", 5);
   } else if (player.oxygen <= 30 && previousOxygen > 30 && oxygenWarningLevel < 1) {
     oxygenWarningLevel = 1;
+    playSoundEffect("warning");
     setMessage("Low oxygen: find a refill tank or rescue the crew quickly.", 5);
   }
 
@@ -489,7 +603,8 @@ function resetGame() {
   const start = LEVELS[currentLevelId].start;
   score = 0;
   timeBonusAwarded = false;
-  scoreStatus.textContent = "Current score: 0 points.";
+  scoreStatus.textContent = "0 points";
+  rescueStatus.textContent = "0 / " + survivors.length + " safe";
   Object.assign(player, {
     x: start.x,
     y: start.y,
@@ -623,6 +738,7 @@ function update(deltaTime) {
   }
   if (isPressed("Space") && player.jumpTime <= 0) {
     player.jumpTime = JUMP_DURATION;
+    playSoundEffect("jump");
     setMessage("Jump!", 0.8);
   }
 
@@ -730,7 +846,7 @@ function updateOxygenReadout() {
   const remaining = Math.ceil(player.oxygen);
   if (remaining === displayedOxygenSecond) return;
   displayedOxygenSecond = remaining;
-  oxygenStatus.textContent = "Suit oxygen remaining: " + formatOxygen(remaining) + ".";
+  oxygenStatus.textContent = formatOxygen(remaining);
 }
 
 function drawAtlasCell(image, column, row, x, y, width, height) {
@@ -1363,6 +1479,7 @@ window.addEventListener("blur", function () {
   pressed.clear();
 });
 window.addEventListener("resize", resizeCanvas);
+soundToggle.addEventListener("click", toggleSound);
 levelButtons.forEach(function (button) {
   button.addEventListener("click", function () {
     loadLevel(button.dataset.level);
