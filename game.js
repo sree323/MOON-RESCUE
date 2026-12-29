@@ -60,7 +60,7 @@ const LEVELS = {
     ],
     gaps: [{ x: 485, y: 545, width: 72, height: 62 }],
     platforms: [{ x: 820, y: 235, width: 225, height: 155, elevation: 1 }],
-    ramps: [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 58 }],
+    ramps: [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 96 }],
     dangerZones: [
       { id: "loose-regolith", x: 625, y: 610, radiusX: 100, radiusY: 48, label: "loose regolith", speedMultiplier: 0.62 },
       { id: "dust-plume", x: 970, y: 520, radiusX: 78, radiusY: 48, label: "dust plume", speedMultiplier: 0.72 }
