@@ -531,3 +531,24 @@ The field test adds more fixed lunar hazards to make route choice matter without
 - Entering an unstable-ground zone visibly warns the player and slows movement; leaving it restores normal speed.
 - Static hazards do not cover rescue targets, cut off the only route to a required survivor, or obscure the elevated-ridge ramp.
 - The scanner and rescue interactions remain responsive around all added obstacles and danger zones.
+
+## 20. Phase 11: Astronaut collision detection
+
+The player uses a small circular collision footprint centered on Rin's ground position. Art bounds remain separate from collision shapes so changes to sprite size do not silently change traversal.
+
+### Collision rules
+
+- **Rocks and boulders:** Test Rin's collision circle against each obstacle's defined radius. Small-rock collision is ignored only while Rin is high enough in a jump; boulders remain solid in the air.
+- **Rescue targets:** Unrescued astronauts have solid body circles, preventing Rin from walking through them. Rescuing or already rescued astronauts do not block movement.
+- **Rescue interaction:** The **E** interaction remains available at the larger rescue radius, even though body collision stops Rin at a short distance. Interaction requires Rin and the target to be on the same elevation.
+- **Platforms:** Platform tops are walkable surfaces. Abrupt platform edges block movement; only the defined ramp allows elevation changes.
+- **Gaps and craters:** These are fall triggers rather than walls. Entering without valid support starts the fall-and-recovery sequence.
+- **Movement resolution:** Check horizontal and vertical movement separately so Rin can slide along an obstacle rather than sticking on diagonal contact.
+
+### Phase 11 acceptance checks
+
+- Rin cannot pass through a rock, boulder, or unrescued astronaut; collision response remains stable while moving diagonally.
+- A jump clears only jumpable small rocks and gaps. It never disables survivor or large-boulder collisions.
+- E still works when Rin is stopped by an astronaut's body collider and within rescue range.
+- The player cannot walk through a raised platform edge or rescue a target on a different elevation.
+- Collision shapes stay independent from sprite art and do not obscure scanner, platform, crater, or rescue indicators.

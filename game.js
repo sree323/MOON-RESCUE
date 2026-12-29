@@ -6,6 +6,8 @@ const WALK_SPEED = 190;
 const WALK_FRAME_RATE = 8;
 const JUMP_DURATION = 0.62;
 const JUMP_HEIGHT = 42;
+const PLAYER_COLLISION_RADIUS = 22;
+const SURVIVOR_COLLISION_RADIUS = 20;
 const RESCUE_RADIUS = 88;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
@@ -141,11 +143,19 @@ function currentJumpHeight() {
   return Math.sin(progress * Math.PI) * JUMP_HEIGHT;
 }
 
-function collidesWithObstacle(x, y) {
+function collidesWithSolidObject(x, y) {
   const airborne = currentJumpHeight() > 14;
-  return obstacles.some(function (obstacle) {
+  const obstacleCollision = obstacles.some(function (obstacle) {
     if (airborne && obstacle.jumpable) return false;
-    return distance(x, y, obstacle.x, obstacle.y) < obstacle.radius + 22;
+    return distance(x, y, obstacle.x, obstacle.y) < obstacle.radius + PLAYER_COLLISION_RADIUS;
+  });
+  if (obstacleCollision) return true;
+
+  return survivors.some(function (survivor) {
+    if (survivor.rescued || survivor.rescuing) return false;
+    const sameElevation = Math.abs(elevationAt(x, y) - elevationAt(survivor.x, survivor.y)) <= 0.18;
+    return sameElevation
+      && distance(x, y, survivor.x, survivor.y) < SURVIVOR_COLLISION_RADIUS + PLAYER_COLLISION_RADIUS;
   });
 }
 
@@ -195,6 +205,11 @@ function canTraverseElevation(x, y) {
   return Math.abs(elevationAt(x, y) - player.elevation) <= 0.18;
 }
 
+function canInteractWith(survivor) {
+  return Math.abs(player.elevation - elevationAt(survivor.x, survivor.y)) <= 0.18
+    && distance(player.x, player.y, survivor.x, survivor.y) <= RESCUE_RADIUS;
+}
+
 function startFalling(x, y, reason) {
   player.x = x;
   player.y = y;
@@ -209,13 +224,13 @@ function startFalling(x, y, reason) {
 
 function tryRescue() {
   const nearby = survivors
-    .filter(function (survivor) { return !survivor.rescued && !survivor.rescuing; })
+    .filter(function (survivor) { return !survivor.rescued && !survivor.rescuing && canInteractWith(survivor); })
     .map(function (survivor) {
       return { survivor: survivor, distance: distance(player.x, player.y, survivor.x, survivor.y) };
     })
     .sort(function (a, b) { return a.distance - b.distance; })[0];
 
-  if (!nearby || nearby.distance > RESCUE_RADIUS) {
+  if (!nearby) {
     setMessage("Move closer to a stranded astronaut to assist them.", 2.5);
     return;
   }
@@ -328,7 +343,7 @@ function update(deltaTime) {
 
     const nextX = Math.max(42, Math.min(LOGICAL_WIDTH - 42, player.x + dx * movementSpeed * deltaTime));
     const nextY = Math.max(285, Math.min(LOGICAL_HEIGHT - 30, player.y + dy * movementSpeed * deltaTime));
-    if (!collidesWithObstacle(nextX, player.y) && canTraverseElevation(nextX, player.y)) {
+    if (!collidesWithSolidObject(nextX, player.y) && canTraverseElevation(nextX, player.y)) {
       if (isInsideCrater(nextX, player.y)) {
         startFalling(nextX, player.y, "The crater floor gives way. Rin is falling!");
         pressed.clear();
@@ -346,7 +361,7 @@ function update(deltaTime) {
         player.safeY = player.y;
       }
     }
-    if (!collidesWithObstacle(player.x, nextY) && canTraverseElevation(player.x, nextY)) {
+    if (!collidesWithSolidObject(player.x, nextY) && canTraverseElevation(player.x, nextY)) {
       if (isInsideCrater(player.x, nextY)) {
         startFalling(player.x, nextY, "The crater floor gives way. Rin is falling!");
         pressed.clear();
@@ -608,7 +623,7 @@ function drawObjects() {
       context.stroke();
     }
 
-    const close = !survivor.rescuing && distance(player.x, player.y, survivor.x, survivor.y) <= RESCUE_RADIUS;
+    const close = !survivor.rescuing && canInteractWith(survivor);
     if (close) drawAtlasCell(spriteAtlas, 3, 3, survivor.x - 28, survivor.y - 108, 56, 56);
   });
 }
