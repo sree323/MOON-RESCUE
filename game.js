@@ -48,7 +48,7 @@ const LEVELS = {
     subtitle: "Level 2: cross the crater field and rescue all three crew members.",
     hudLabel: "LEVEL 2  /  CRATER-FIELD RESCUE",
     mapTitle: "LEVEL 2 / CRATER-FIELD RESCUE",
-    briefing: "Level 2: cross the chasm, time the patrol boulder, and rescue three crew members.",
+    briefing: "Level 2: jump the chasm, time the patrol boulder and dust front, then rescue three crew members.",
     completeMessage: "Level 2 complete! All three astronauts are safe.",
     start: { x: 190, y: 545 },
     craters: [
@@ -56,7 +56,7 @@ const LEVELS = {
       { x: 615, y: 320, radiusX: 48, radiusY: 22, label: "SHALLOW CRATER" },
       { x: 1120, y: 490, radiusX: 54, radiusY: 24, label: "RIM CRATER" }
     ],
-    gaps: [{ x: 485, y: 545, width: 82, height: 62 }],
+    gaps: [{ x: 485, y: 545, width: 72, height: 62 }],
     platforms: [{ x: 820, y: 235, width: 225, height: 155, elevation: 1 }],
     ramps: [{ startX: 730, startY: 475, endX: 825, endY: 365, width: 58 }],
     dangerZones: [
@@ -64,7 +64,7 @@ const LEVELS = {
       { id: "dust-plume", x: 970, y: 520, radiusX: 78, radiusY: 48, label: "dust plume", speedMultiplier: 0.72 }
     ],
     movingHazards: [
-      { id: "patrol-boulder", type: "boulder", label: "patrol boulder", startX: 510, endX: 700, y: 545, radius: 32, period: 6.4 },
+      { id: "patrol-boulder", type: "boulder", label: "patrol boulder", startX: 590, endX: 790, y: 545, radius: 32, period: 6.4 },
       { id: "sweeping-dust", type: "dust", label: "sweeping dust front", startX: 805, endX: 1080, y: 585, radiusX: 85, radiusY: 42, period: 8.2, speedMultiplier: 0.48 }
     ],
     survivors: [
@@ -257,7 +257,7 @@ function movingBoulderAt(x, y) {
 function warnMovingBoulder(hazard) {
   if (!hazard || hazardWarningCooldown > 0) return;
   hazardWarningCooldown = 1.8;
-  setMessage("The patrol boulder blocks the route. Wait for it to pass.", 2.5);
+  setMessage("The patrol boulder blocks the route. Step aside to let it pass.", 2.5);
 }
 
 function collidesWithSolidObject(x, y) {

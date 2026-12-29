@@ -617,7 +617,7 @@ Level 2 builds on the first mission with three rescue targets, a chasm, an eleva
 - **Objective:** Locate and rescue Leena Park, Nia Velez, and Omar Chen.
 - **Traversal:** Jump the marked chasm, use the narrow ramp to reach Nia on the elevated ridge, and avoid marked crater interiors.
 - **Obstacles:** Extra jumpable rocks and impassable boulders combine with loose-regolith slowdown and a periodic dust front.
-- **Moving hazards:** A patrol boulder sweeps across the post-chasm lowland. Its marked route and amber ring telegraph its position; it blocks Rin, so the player must wait or choose a careful route around it.
+- **Moving hazards:** A patrol boulder sweeps across the post-chasm lowland. Its marked route and amber ring telegraph its position; it pauses before hitting Rin, so the player must step out of its path and time the crossing.
 - **Timing:** The dust front moves across Omar's approach and sharply slows movement while active. Wait for a clear window or cross with enough time left on the oxygen reserve.
 - **Resource pressure:** The same oxygen limit applies, with one refill tank available along the route.
 - **Completion:** Rescue all three astronauts; the HUD and scanner track each located and rescued target.
@@ -627,7 +627,7 @@ Level 2 builds on the first mission with three rescue targets, a chasm, an eleva
 - Selecting Level 2 resets the mission and loads its terrain, three survivors, obstacles, and oxygen tank without changing Level 1.
 - The scanner reveals targets one at a time; the map only shows located, unrescued survivors.
 - The gap requires a timed jump, boulders remain impassable, and the ramp is the only route onto the elevated ridge.
-- The patrol boulder moves along its marked path, blocks player movement, and pauses rather than passing through Rin.
+- The patrol boulder moves along its marked path, blocks player movement, and resumes when Rin steps clear of its path.
 - The dust front moves on a repeating cycle and applies its slowdown only while Rin is inside the visible plume.
 - Each survivor is rescuable only after being located and reached at the correct elevation.
 - Level 2 completes only after all three rescue animations finish; switching levels resets progress and resources.
