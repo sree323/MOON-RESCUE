@@ -290,6 +290,7 @@ function update(deltaTime) {
   let dy = Number(isDown("KeyS", "ArrowDown")) - Number(isDown("KeyW", "ArrowUp"));
   const magnitude = Math.hypot(dx, dy);
   player.moving = magnitude > 0 && !player.rescueTarget;
+  const previousElevation = player.elevation;
 
   if (player.moving) {
     dx /= magnitude;
@@ -343,6 +344,12 @@ function update(deltaTime) {
   } else {
     player.walkTime = 0;
     player.idleTime += deltaTime;
+  }
+
+  if (previousElevation <= 0.75 && player.elevation > 0.75) {
+    setMessage("Rin reached the elevated ridge. Return by the ramp.", 3);
+  } else if (previousElevation > 0.75 && player.elevation <= 0.75) {
+    setMessage("Rin is back on the lowland.", 3);
   }
 
   player.animationState = player.jumpTime > 0 ? "jumping" : (player.moving ? "walking" : "standing");
