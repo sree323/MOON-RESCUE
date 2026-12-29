@@ -511,3 +511,23 @@ The field test adds connected lowland, a marked chasm, an elevated ridge, and a 
 - Rin can walk from lowland up the ramp onto the ridge, then return down the ramp; the platform edge blocks unsupported entry and exit.
 - Survivors and interact prompts on the raised platform render at the correct elevation and remain reachable.
 - The new surface features preserve keyboard movement, obstacle collision, scanner visibility, rescue interaction, and target frame rate.
+
+## 19. Phase 10: Static obstacles and dangerous areas
+
+The field test adds more fixed lunar hazards to make route choice matter without turning the rescue mission into combat.
+
+### Obstacle types
+
+- **Small rocks:** Block ground movement but can be cleared with a timed jump. Their collision shapes stay separate from their artwork.
+- **Boulders:** Larger, impassable obstacles that require the player to steer around them; jumping does not bypass them.
+- **Craters:** Three marked crater interiors are fall hazards. Their visible rims match the areas that trigger the falling-and-recovery animation.
+- **Loose regolith and dust plumes:** Amber-marked dangerous areas that reduce walking speed and display a warning on entry. They are traversable, but increase travel time.
+- **Gaps and elevated terrain:** Continue to use the Phase 9 jump and ramp rules; fixed hazards must not hide gap edges or platform entrances.
+
+### Phase 10 acceptance checks
+
+- Rocks and boulders are visible, collide consistently, and have distinguishable jumpable versus impassable behavior.
+- Each marked crater interior triggers recovery, while its visible rim accurately communicates the fall area.
+- Entering an unstable-ground zone visibly warns the player and slows movement; leaving it restores normal speed.
+- Static hazards do not cover rescue targets, cut off the only route to a required survivor, or obscure the elevated-ridge ramp.
+- The scanner and rescue interactions remain responsive around all added obstacles and danger zones.
