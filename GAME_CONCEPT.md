@@ -96,7 +96,7 @@ The initial control scheme uses a keyboard and should be remappable if controlle
 | Action | Keyboard |
 | --- | --- |
 | Walk up / down / left / right | **W / S / A / D** or **Arrow keys** |
-| Interact, board, or assist | **E** |
+| Assist or collect nearby oxygen tank | **E** |
 | Jump | **Space** |
 | Use scanner | **F** |
 | Open map and objectives | **M** |
@@ -438,7 +438,7 @@ The browser prototype is available from [index.html](index.html), with input and
 - **W / A / S / D** or **Arrow keys:** Walk Rin in four directions. Diagonal movement is normalized so it does not increase speed.
 - **Space:** Jump. The hop is animated with a ground shadow and lets Rin clear small rocks and marked gaps; large boulders remain impassable.
 - **F:** Emit a scanner pulse that briefly highlights stranded astronauts.
-- **E:** Rescue the closest astronaut within interaction range. Walking farther away produces a clear prompt instead of silently consuming the action.
+- **E:** Rescue the closest astronaut within interaction range, or collect a nearby oxygen tank when no survivor is in range.
 - **Esc:** Pause and resume the field test.
 
 ### Rescue interaction behavior
@@ -453,7 +453,7 @@ The browser prototype is available from [index.html](index.html), with input and
 - Keyboard movement works in all four directions and does not scroll the page when using arrows or Space.
 - Space triggers a jump once per key press; holding it does not repeatedly trigger jumps.
 - Jumping clears small rocks but does not allow passage through large boulders.
-- F produces a temporary scan effect, and E rescues only a nearby, unrescued target.
+- F produces a temporary scan effect; E rescues only a nearby, unrescued target or collects a nearby oxygen tank.
 - Escape visibly pauses and resumes gameplay; all required SVG assets load without external network access.
 
 ## 17. Phase 8: Character and rescue animations
@@ -552,3 +552,22 @@ The player uses a small circular collision footprint centered on Rin's ground po
 - E still works when Rin is stopped by an astronaut's body collider and within rescue range.
 - The player cannot walk through a raised platform edge or rescue a target on a different elevation.
 - Collision shapes stay independent from sprite art and do not obscure scanner, platform, crater, or rescue indicators.
+
+## 21. Phase 12: Limited suit oxygen
+
+Rin starts with **180 seconds** of suit oxygen. The reserve decreases in real time during active gameplay, including movement, jumping, falls, and rescue animations. Pausing freezes the countdown.
+
+### Oxygen behavior
+
+- Show remaining oxygen as a countdown and bar in the HUD; provide an accessible text readout.
+- Issue a low-oxygen warning at 30 seconds and a critical warning at 10 seconds.
+- Press **E** beside the marked oxygen tank to collect it and restore up to **45 seconds**, capped at the 180-second maximum. The tank can only be collected once per run.
+- When oxygen reaches zero, end the run with a clear depletion screen. **R** restarts the rescue, restores oxygen, resets survivors and the refill tank, and returns Rin to the starting point.
+
+### Phase 12 acceptance checks
+
+- Oxygen decreases during unpaused gameplay and remains unchanged while paused.
+- The HUD bar and timer update as oxygen is consumed, with distinct low and critical warnings.
+- Collecting the refill tank restores oxygen without exceeding the maximum and removes the tank from the world.
+- Oxygen depletion stops gameplay and offers a working restart; restarting resets the mission and oxygen to full.
+- Oxygen state does not interrupt the rescue animation or cause asset/render errors.

@@ -9,6 +9,10 @@ const JUMP_HEIGHT = 42;
 const PLAYER_COLLISION_RADIUS = 22;
 const SURVIVOR_COLLISION_RADIUS = 20;
 const RESCUE_RADIUS = 88;
+const MAX_OXYGEN = 180;
+const OXYGEN_DRAIN_RATE = 1;
+const OXYGEN_TANK_REFILL = 45;
+const OXYGEN_TANK_INTERACTION_RADIUS = 68;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
 const CRATERS = [
@@ -27,6 +31,7 @@ const DANGER_ZONES = [
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d");
 const liveStatus = document.querySelector("#live-status");
+const oxygenStatus = document.querySelector("#oxygen-status");
 const assetStatus = document.querySelector("#asset-status");
 
 const assets = {
@@ -50,13 +55,18 @@ const player = {
   falling: false,
   fallTime: 0,
   rescueTarget: null,
-  dangerZoneId: null
+  dangerZoneId: null,
+  oxygen: MAX_OXYGEN
 };
 
 const survivors = [
   { name: "Leena Park", x: 700, y: 355, injured: true, rescued: false, rescuing: false, rescueTime: 0 },
   { name: "Nia Velez", x: 1015, y: 330, injured: false, rescued: false, rescuing: false, rescueTime: 0 },
   { name: "Omar Chen", x: 1005, y: 565, injured: false, rescued: false, rescuing: false, rescueTime: 0 }
+];
+
+const oxygenTanks = [
+  { x: 550, y: 574, collected: false }
 ];
 
 const obstacles = [
@@ -75,6 +85,9 @@ let scannerTime = 0;
 let message = "Find the stranded crew. Jump over small rocks and marked gaps; large boulders block your route.";
 let messageTime = 7;
 let paused = false;
+let missionFailed = false;
+let oxygenWarningLevel = 0;
+let displayedOxygenSecond = -1;
 let lastFrameTime = 0;
 
 function loadImage(source, label) {
@@ -106,7 +119,7 @@ function keyDown(event) {
   const handled = [
     "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
     "KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyF",
-    "Space", "Escape"
+    "KeyR", "Space", "Escape"
   ];
 
   if (!handled.includes(code)) return;
@@ -115,7 +128,7 @@ function keyDown(event) {
   if (!keys.has(code)) pressed.add(code);
   keys.add(code);
 
-  if (code === "Escape" && pressed.has(code)) {
+  if (code === "Escape" && pressed.has(code) && !missionFailed) {
     paused = !paused;
     setMessage(paused ? "Paused. Press Escape to resume." : "Rescue operation resumed.", 3);
   }
@@ -222,7 +235,7 @@ function startFalling(x, y, reason) {
   setMessage(reason, 2);
 }
 
-function tryRescue() {
+function tryInteraction() {
   const nearby = survivors
     .filter(function (survivor) { return !survivor.rescued && !survivor.rescuing && canInteractWith(survivor); })
     .map(function (survivor) {
@@ -230,22 +243,40 @@ function tryRescue() {
     })
     .sort(function (a, b) { return a.distance - b.distance; })[0];
 
-  if (!nearby) {
-    setMessage("Move closer to a stranded astronaut to assist them.", 2.5);
+  if (nearby) {
+    const survivor = nearby.survivor;
+    survivor.rescuing = true;
+    survivor.rescueTime = 0;
+    player.rescueTarget = survivor;
+    player.moving = false;
+    player.jumpTime = 0;
+    const dx = survivor.x - player.x;
+    const dy = survivor.y - player.y;
+    player.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+    player.animationState = "rescuing";
+    setMessage("Rescue in progress: " + survivor.name + ".", 2.5);
     return;
   }
 
-  const survivor = nearby.survivor;
-  survivor.rescuing = true;
-  survivor.rescueTime = 0;
-  player.rescueTarget = survivor;
-  player.moving = false;
-  player.jumpTime = 0;
-  const dx = survivor.x - player.x;
-  const dy = survivor.y - player.y;
-  player.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
-  player.animationState = "rescuing";
-  setMessage("Rescue in progress: " + survivor.name + ".", 2.5);
+  const tank = oxygenTanks
+    .filter(function (oxygenTank) {
+      return !oxygenTank.collected
+        && Math.abs(player.elevation - elevationAt(oxygenTank.x, oxygenTank.y)) <= 0.18
+        && distance(player.x, player.y, oxygenTank.x, oxygenTank.y) <= OXYGEN_TANK_INTERACTION_RADIUS;
+    })
+    .sort(function (a, b) {
+      return distance(player.x, player.y, a.x, a.y) - distance(player.x, player.y, b.x, b.y);
+    })[0];
+
+  if (tank) {
+    tank.collected = true;
+    player.oxygen = Math.min(MAX_OXYGEN, player.oxygen + OXYGEN_TANK_REFILL);
+    oxygenWarningLevel = player.oxygen > 30 ? 0 : oxygenWarningLevel;
+    setMessage("Oxygen tank collected. Suit reserve replenished by 45 seconds.", 4);
+    return;
+  }
+
+  setMessage("Move closer to an astronaut or oxygen tank to interact.", 2.5);
 }
 
 function completeRescue(survivor) {
@@ -261,8 +292,81 @@ function completeRescue(survivor) {
   }
 }
 
+function drainOxygen(deltaTime) {
+  const previousOxygen = player.oxygen;
+  player.oxygen = Math.max(0, player.oxygen - deltaTime * OXYGEN_DRAIN_RATE);
+
+  if (player.oxygen <= 0) {
+    missionFailed = true;
+    player.moving = false;
+    player.jumpTime = 0;
+    player.animationState = "standing";
+    keys.clear();
+    setMessage("Suit oxygen depleted. Press R to restart the rescue.", 3600);
+    return false;
+  }
+
+  if (player.oxygen <= 10 && previousOxygen > 10 && oxygenWarningLevel < 2) {
+    oxygenWarningLevel = 2;
+    setMessage("Critical oxygen: less than 10 seconds remain!", 5);
+  } else if (player.oxygen <= 30 && previousOxygen > 30 && oxygenWarningLevel < 1) {
+    oxygenWarningLevel = 1;
+    setMessage("Low oxygen: find a refill tank or rescue the crew quickly.", 5);
+  }
+
+  return true;
+}
+
+function resetGame() {
+  Object.assign(player, {
+    x: 190,
+    y: 545,
+    safeX: 190,
+    safeY: 545,
+    elevation: 0,
+    facing: "down",
+    animationState: "standing",
+    moving: false,
+    walkTime: 0,
+    idleTime: 0,
+    jumpTime: 0,
+    falling: false,
+    fallTime: 0,
+    rescueTarget: null,
+    dangerZoneId: null,
+    oxygen: MAX_OXYGEN
+  });
+  survivors.forEach(function (survivor) {
+    survivor.rescued = false;
+    survivor.rescuing = false;
+    survivor.rescueTime = 0;
+  });
+  oxygenTanks.forEach(function (tank) {
+    tank.collected = false;
+  });
+  scannerTime = 0;
+  paused = false;
+  missionFailed = false;
+  oxygenWarningLevel = 0;
+  displayedOxygenSecond = -1;
+  keys.clear();
+  pressed.clear();
+  setMessage("Rescue restarted. Manage your suit oxygen and collect the refill tank.", 5);
+}
+
 function update(deltaTime) {
   if (paused) {
+    pressed.clear();
+    return;
+  }
+
+  if (missionFailed) {
+    if (isPressed("KeyR")) resetGame();
+    pressed.clear();
+    return;
+  }
+
+  if (!drainOxygen(deltaTime)) {
     pressed.clear();
     return;
   }
@@ -315,7 +419,7 @@ function update(deltaTime) {
   }
 
   if (isPressed("KeyE")) {
-    tryRescue();
+    tryInteraction();
     if (player.rescueTarget) {
       player.idleTime = 0;
       pressed.clear();
@@ -406,6 +510,13 @@ function update(deltaTime) {
     message = "";
   }
   pressed.clear();
+}
+
+function updateOxygenReadout() {
+  const remaining = Math.ceil(player.oxygen);
+  if (remaining === displayedOxygenSecond) return;
+  displayedOxygenSecond = remaining;
+  oxygenStatus.textContent = "Suit oxygen remaining: " + formatOxygen(remaining) + ".";
 }
 
 function drawAtlasCell(image, column, row, x, y, width, height) {
@@ -577,10 +688,19 @@ function drawObjects() {
   drawAtlasCell(spriteAtlas, 6, 1, 1095, 594, 108, 92);
   drawAtlasCell(spriteAtlas, 7, 1, 846, 242, 64, 70);
   drawAtlasCell(spriteAtlas, 8, 1, 644, 284, 58, 64);
-  drawAtlasCell(spriteAtlas, 4, 1, 550, 574, 54, 68);
   drawAtlasCell(spriteAtlas, 1, 2, 370, 340, 48, 48);
   drawAtlasCell(spriteAtlas, 2, 2, 780, 315, 50, 50);
   drawAtlasCell(spriteAtlas, 3, 2, 930, 610, 56, 48);
+
+  oxygenTanks.forEach(function (tank) {
+    if (tank.collected) return;
+    const tankY = tank.y - elevationAt(tank.x, tank.y) * 18;
+    drawAtlasCell(spriteAtlas, 4, 1, tank.x - 27, tankY - 34, 54, 68);
+    if (Math.abs(player.elevation - elevationAt(tank.x, tank.y)) <= 0.18
+      && distance(player.x, player.y, tank.x, tank.y) <= OXYGEN_TANK_INTERACTION_RADIUS) {
+      drawAtlasCell(spriteAtlas, 3, 3, tank.x - 28, tankY - 98, 56, 56);
+    }
+  });
 
   obstacles.forEach(function (obstacle) {
     const size = obstacle.jumpable ? 70 : 92;
@@ -712,6 +832,13 @@ function drawPlayer() {
   }
 }
 
+function formatOxygen(seconds) {
+  const totalSeconds = Math.ceil(Math.max(0, seconds));
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainder = totalSeconds % 60;
+  return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+}
+
 function drawHud() {
   const rescuedCount = survivors.filter(function (survivor) { return survivor.rescued; }).length;
   context.fillStyle = "rgba(8, 14, 23, .86)";
@@ -730,6 +857,28 @@ function drawHud() {
   context.font = "700 12px Segoe UI, Arial, sans-serif";
   context.fillText(player.elevation > 0.75 ? "ELEVATED RIDGE +1" : (player.elevation > 0.1 ? "RAMP" : "LOWLAND"), 422, 36);
   context.textAlign = "left";
+
+  const oxygenPanelX = LOGICAL_WIDTH - 298;
+  context.fillStyle = "rgba(8, 14, 23, .86)";
+  context.fillRect(oxygenPanelX, 18, 278, 72);
+  context.strokeStyle = player.oxygen <= 30 ? "rgba(246, 169, 91, .75)" : "rgba(128, 224, 224, .52)";
+  context.strokeRect(oxygenPanelX + .5, 18.5, 277, 71);
+  context.textBaseline = "top";
+  context.fillStyle = "#dce5eb";
+  context.font = "700 14px Segoe UI, Arial, sans-serif";
+  context.fillText("SUIT OXYGEN", oxygenPanelX + 16, 31);
+  context.textAlign = "right";
+  context.fillStyle = player.oxygen <= 10 ? "#ff7168" : "#f0f3f5";
+  context.font = "700 17px Segoe UI, Arial, sans-serif";
+  context.fillText(formatOxygen(player.oxygen), oxygenPanelX + 260, 28);
+  context.textAlign = "left";
+  context.fillStyle = "rgba(198, 211, 221, .2)";
+  context.fillRect(oxygenPanelX + 16, 57, 246, 14);
+  const oxygenRatio = Math.max(0, player.oxygen / MAX_OXYGEN);
+  context.fillStyle = player.oxygen <= 10 ? "#e85852" : (player.oxygen <= 30 ? "#f0a94f" : "#58d6cb");
+  context.fillRect(oxygenPanelX + 16, 57, 246 * oxygenRatio, 14);
+  context.strokeStyle = "rgba(236, 242, 245, .5)";
+  context.strokeRect(oxygenPanelX + 16.5, 57.5, 245, 13);
 
   if (message) {
     context.font = "600 17px Segoe UI, Arial, sans-serif";
@@ -755,6 +904,18 @@ function drawHud() {
     context.fillText("Press Esc to continue the rescue.", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 25);
     context.textAlign = "left";
   }
+
+  if (missionFailed) {
+    context.fillStyle = "rgba(5, 9, 15, .78)";
+    context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    context.fillStyle = "#f3f6f7";
+    context.textAlign = "center";
+    context.font = "700 40px Segoe UI, Arial, sans-serif";
+    context.fillText("SUIT OXYGEN DEPLETED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 42);
+    context.font = "18px Segoe UI, Arial, sans-serif";
+    context.fillText("Press R to restart the rescue.", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 18);
+    context.textAlign = "left";
+  }
 }
 
 function render() {
@@ -770,6 +931,7 @@ function frame(timestamp) {
   const deltaTime = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, 0.05) : 0;
   lastFrameTime = timestamp;
   update(deltaTime);
+  updateOxygenReadout();
   render();
   requestAnimationFrame(frame);
 }
