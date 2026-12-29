@@ -30,6 +30,7 @@ const LEVELS = {
     platforms: [],
     ramps: [],
     dangerZones: [],
+    movingHazards: [],
     survivors: [
       { name: "Leena Park", x: 1070, y: 475, injured: true }
     ],
@@ -47,7 +48,7 @@ const LEVELS = {
     subtitle: "Level 2: cross the crater field and rescue all three crew members.",
     hudLabel: "LEVEL 2  /  CRATER-FIELD RESCUE",
     mapTitle: "LEVEL 2 / CRATER-FIELD RESCUE",
-    briefing: "Level 2: three crew signals detected. Cross the chasm and ridge, then rescue everyone.",
+    briefing: "Level 2: cross the chasm, time the patrol boulder, and rescue three crew members.",
     completeMessage: "Level 2 complete! All three astronauts are safe.",
     start: { x: 190, y: 545 },
     craters: [
@@ -61,6 +62,10 @@ const LEVELS = {
     dangerZones: [
       { id: "loose-regolith", x: 625, y: 610, radiusX: 100, radiusY: 48, label: "loose regolith", speedMultiplier: 0.62 },
       { id: "dust-plume", x: 970, y: 520, radiusX: 78, radiusY: 48, label: "dust plume", speedMultiplier: 0.72 }
+    ],
+    movingHazards: [
+      { id: "patrol-boulder", type: "boulder", label: "patrol boulder", startX: 510, endX: 700, y: 545, radius: 32, period: 6.4 },
+      { id: "sweeping-dust", type: "dust", label: "sweeping dust front", startX: 805, endX: 1080, y: 585, radiusX: 85, radiusY: 42, period: 8.2, speedMultiplier: 0.48 }
     ],
     survivors: [
       { name: "Leena Park", x: 700, y: 355, injured: true },
@@ -86,6 +91,8 @@ let GAPS = [];
 let PLATFORMS = [];
 let RAMPS = [];
 let DANGER_ZONES = [];
+let movingHazards = [];
+let hazardWarningCooldown = 0;
 
 const canvas = document.querySelector("#game");
 const context = canvas.getContext("2d");
@@ -171,6 +178,10 @@ function loadLevel(levelId) {
   PLATFORMS = definition.platforms;
   RAMPS = definition.ramps;
   DANGER_ZONES = definition.dangerZones;
+  movingHazards = definition.movingHazards.map(function (hazard) {
+    return { ...hazard, x: hazard.startX, time: 0 };
+  });
+  hazardWarningCooldown = 0;
   survivors.splice(0, survivors.length, ...definition.survivors.map(function (survivor) {
     return {
       ...survivor,
@@ -236,6 +247,19 @@ function currentJumpHeight() {
   return Math.sin(progress * Math.PI) * JUMP_HEIGHT;
 }
 
+function movingBoulderAt(x, y) {
+  return movingHazards.find(function (hazard) {
+    return hazard.type === "boulder"
+      && distance(x, y, hazard.x, hazard.y) < hazard.radius + PLAYER_COLLISION_RADIUS;
+  }) || null;
+}
+
+function warnMovingBoulder(hazard) {
+  if (!hazard || hazardWarningCooldown > 0) return;
+  hazardWarningCooldown = 1.8;
+  setMessage("The patrol boulder blocks the route. Wait for it to pass.", 2.5);
+}
+
 function collidesWithSolidObject(x, y) {
   const airborne = currentJumpHeight() > 14;
   const obstacleCollision = obstacles.some(function (obstacle) {
@@ -243,6 +267,7 @@ function collidesWithSolidObject(x, y) {
     return distance(x, y, obstacle.x, obstacle.y) < obstacle.radius + PLAYER_COLLISION_RADIUS;
   });
   if (obstacleCollision) return true;
+  if (movingBoulderAt(x, y)) return true;
 
   return survivors.some(function (survivor) {
     if (!survivor.locationKnown || survivor.rescued || survivor.rescuing) return false;
@@ -261,9 +286,17 @@ function isInsideCrater(x, y) {
 }
 
 function dangerZoneAt(x, y) {
-  return DANGER_ZONES.find(function (zone) {
+  const staticZone = DANGER_ZONES.find(function (zone) {
     const horizontal = (x - zone.x) / zone.radiusX;
     const vertical = (y - zone.y) / zone.radiusY;
+    return horizontal * horizontal + vertical * vertical < 1;
+  });
+  if (staticZone) return staticZone;
+
+  return movingHazards.find(function (hazard) {
+    if (hazard.type !== "dust") return false;
+    const horizontal = (x - hazard.x) / hazard.radiusX;
+    const vertical = (y - hazard.y) / hazard.radiusY;
     return horizontal * horizontal + vertical * vertical < 1;
   }) || null;
 }
@@ -467,6 +500,11 @@ function resetGame() {
   oxygenTanks.forEach(function (tank) {
     tank.collected = false;
   });
+  movingHazards.forEach(function (hazard) {
+    hazard.time = 0;
+    hazard.x = hazard.startX;
+  });
+  hazardWarningCooldown = 0;
   scannerTime = 0;
   scannerTarget = null;
   mapOpen = false;
@@ -477,6 +515,28 @@ function resetGame() {
   keys.clear();
   pressed.clear();
   setMessage(LEVELS[currentLevelId].briefing, 5);
+}
+
+function updateMovingHazards(deltaTime) {
+  hazardWarningCooldown = Math.max(0, hazardWarningCooldown - deltaTime);
+  movingHazards.forEach(function (hazard) {
+    const previousTime = hazard.time;
+    const nextTime = (previousTime + deltaTime) % (hazard.period * 2);
+    const cycle = nextTime <= hazard.period
+      ? nextTime / hazard.period
+      : 2 - nextTime / hazard.period;
+    const nextX = hazard.startX + (hazard.endX - hazard.startX) * cycle;
+
+    if (hazard.type === "boulder") {
+      const collisionRadius = hazard.radius + PLAYER_COLLISION_RADIUS;
+      const currentlyTouching = distance(hazard.x, hazard.y, player.x, player.y) < collisionRadius;
+      const aboutToTouch = distance(nextX, hazard.y, player.x, player.y) < collisionRadius;
+      if (aboutToTouch && !currentlyTouching) return;
+    }
+
+    hazard.time = nextTime;
+    hazard.x = nextX;
+  });
 }
 
 function update(deltaTime) {
@@ -496,6 +556,7 @@ function update(deltaTime) {
     return;
   }
 
+  updateMovingHazards(deltaTime);
   if (scannerTime > 0) scannerTime = Math.max(0, scannerTime - deltaTime);
   if (messageTime > 0) messageTime = Math.max(0, messageTime - deltaTime);
 
@@ -577,6 +638,7 @@ function update(deltaTime) {
 
     const nextX = Math.max(42, Math.min(LOGICAL_WIDTH - 42, player.x + dx * movementSpeed * deltaTime));
     const nextY = Math.max(285, Math.min(LOGICAL_HEIGHT - 30, player.y + dy * movementSpeed * deltaTime));
+    const horizontalBoulder = movingBoulderAt(nextX, player.y);
     if (!collidesWithSolidObject(nextX, player.y) && canTraverseElevation(nextX, player.y)) {
       if (isInsideCrater(nextX, player.y)) {
         startFalling(nextX, player.y, "The crater floor gives way. Rin is falling!");
@@ -594,7 +656,10 @@ function update(deltaTime) {
         player.safeX = player.x;
         player.safeY = player.y;
       }
+    } else {
+      warnMovingBoulder(horizontalBoulder);
     }
+    const verticalBoulder = movingBoulderAt(player.x, nextY);
     if (!collidesWithSolidObject(player.x, nextY) && canTraverseElevation(player.x, nextY)) {
       if (isInsideCrater(player.x, nextY)) {
         startFalling(player.x, nextY, "The crater floor gives way. Rin is falling!");
@@ -612,6 +677,8 @@ function update(deltaTime) {
         player.safeX = player.x;
         player.safeY = player.y;
       }
+    } else {
+      warnMovingBoulder(verticalBoulder);
     }
     player.walkTime += deltaTime;
     player.idleTime = 0;
@@ -735,6 +802,23 @@ function drawSurfaceFeatures() {
     context.textAlign = "left";
   });
 
+  movingHazards.forEach(function (hazard) {
+    context.beginPath();
+    context.moveTo(hazard.startX, hazard.y);
+    context.lineTo(hazard.endX, hazard.y);
+    context.strokeStyle = hazard.type === "boulder" ? "rgba(246, 180, 95, .75)" : "rgba(232, 184, 102, .55)";
+    context.lineWidth = 3;
+    context.setLineDash([6, 8]);
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = "#f4c778";
+    context.font = "700 11px Segoe UI, Arial, sans-serif";
+    context.textAlign = "center";
+    context.fillText(hazard.type === "boulder" ? "BOULDER PATROL" : "MOVING DUST FRONT",
+      (hazard.startX + hazard.endX) / 2, hazard.y - (hazard.type === "boulder" ? 45 : 54));
+    context.textAlign = "left";
+  });
+
   RAMPS.forEach(function (ramp) {
     const vx = ramp.endX - ramp.startX;
     const vy = ramp.endY - ramp.startY;
@@ -835,6 +919,29 @@ function drawObjects() {
   obstacles.forEach(function (obstacle) {
     const size = obstacle.jumpable ? 70 : 92;
     drawAtlasCell(spriteAtlas, obstacle.sprite[0], obstacle.sprite[1], obstacle.x - size / 2, obstacle.y - size / 2, size, size);
+  });
+
+  movingHazards.forEach(function (hazard) {
+    if (hazard.type === "boulder") {
+      context.beginPath();
+      context.arc(hazard.x, hazard.y, hazard.radius + 8, 0, Math.PI * 2);
+      context.strokeStyle = "rgba(247, 185, 97, .8)";
+      context.lineWidth = 3;
+      context.stroke();
+      drawAtlasCell(spriteAtlas, 5, 2, hazard.x - 46, hazard.y - 46, 92, 92);
+      return;
+    }
+
+    const pulse = 0.4 + (Math.sin(hazard.time * 2.5) + 1) * 0.12;
+    context.beginPath();
+    context.ellipse(hazard.x, hazard.y, hazard.radiusX, hazard.radiusY, 0, 0, Math.PI * 2);
+    context.fillStyle = "rgba(221, 175, 111, " + pulse + ")";
+    context.fill();
+    context.strokeStyle = "rgba(255, 215, 151, .9)";
+    context.lineWidth = 3;
+    context.setLineDash([7, 5]);
+    context.stroke();
+    context.setLineDash([]);
   });
 
   survivors.forEach(function (survivor) {
@@ -1137,6 +1244,29 @@ function drawMapOverlay() {
     context.setLineDash([4, 4]);
     context.stroke();
     context.setLineDash([]);
+  });
+
+  movingHazards.forEach(function (hazard) {
+    context.beginPath();
+    context.moveTo(mapX(hazard.startX), mapY(hazard.y));
+    context.lineTo(mapX(hazard.endX), mapY(hazard.y));
+    context.strokeStyle = hazard.type === "boulder" ? "#f0aa58" : "#dfc084";
+    context.lineWidth = 3;
+    context.setLineDash([5, 5]);
+    context.stroke();
+    context.setLineDash([]);
+    if (hazard.type === "dust") {
+      context.beginPath();
+      context.ellipse(mapX(hazard.x), mapY(hazard.y),
+        hazard.radiusX / LOGICAL_WIDTH * plot.width,
+        hazard.radiusY / LOGICAL_HEIGHT * plot.height, 0, 0, Math.PI * 2);
+      context.fillStyle = "rgba(228, 185, 116, .35)";
+      context.fill();
+    }
+    context.beginPath();
+    context.arc(mapX(hazard.x), mapY(hazard.y), hazard.type === "boulder" ? 7 : 5, 0, Math.PI * 2);
+    context.fillStyle = hazard.type === "boulder" ? "#f5b963" : "#e4c084";
+    context.fill();
   });
 
   survivors.forEach(function (survivor) {
