@@ -674,10 +674,12 @@ Mission outcomes use an accessible overlay with controls appropriate to the curr
 - **Failure:** Show a mission-failed screen with the current score and a **Retry Level** action when suit oxygen is depleted.
 - **Pause:** **Esc** opens a pause screen with **Resume** and **Restart Level** actions. The oxygen countdown and moving hazards freeze until play resumes.
 - **Restart:** The **R** key works from pause, victory, or failure; restarting resets the level, rescue state, score, hazards, and oxygen.
+- **Accessibility and performance:** Move focus into each result or pause screen, keep Tab navigation inside its visible actions, and skip Canvas rendering while the world is paused or the mission is over.
 
 ### Phase 18 acceptance checks
 
 - Completing the last rescue displays victory and freezes the mission timer; oxygen depletion displays failure and freezes gameplay.
 - The pause overlay resumes or restarts the current level; Escape toggles pause and resume.
-- Restart and level-selection controls restore a playable state without leaving a stale overlay or score.
+- Restart and level selection restore a playable state without leaving a stale overlay or score.
 - Overlay headings, descriptions, and buttons are keyboard-accessible and announced appropriately.
+- Tab and Shift+Tab remain within the visible overlay actions until the mission resumes or restarts.

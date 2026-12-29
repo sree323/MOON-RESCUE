@@ -1506,12 +1506,28 @@ function frame(timestamp) {
   lastFrameTime = timestamp;
   update(deltaTime);
   updateOxygenReadout();
-  render();
+  if (!paused && !missionFailed && !missionComplete) render();
   requestAnimationFrame(frame);
 }
 
 canvas.addEventListener("pointerdown", function () {
   canvas.focus();
+});
+gameOverlay.addEventListener("keydown", function (event) {
+  if (event.key !== "Tab" || gameOverlay.hidden) return;
+  const actions = [resumeButton, restartButton].filter(function (button) {
+    return !button.hidden && !button.disabled;
+  });
+  if (actions.length === 0) return;
+
+  const activeIndex = actions.indexOf(document.activeElement);
+  if (event.shiftKey && activeIndex <= 0) {
+    event.preventDefault();
+    actions[actions.length - 1].focus();
+  } else if (!event.shiftKey && (activeIndex < 0 || activeIndex === actions.length - 1)) {
+    event.preventDefault();
+    actions[0].focus();
+  }
 });
 window.addEventListener("keydown", keyDown);
 window.addEventListener("keyup", keyUp);
