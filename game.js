@@ -107,6 +107,11 @@ const missionSubtitle = document.querySelector("#mission-subtitle");
 const levelButtons = document.querySelectorAll("[data-level]");
 const soundToggle = document.querySelector("#sound-toggle");
 const audioStatus = document.querySelector("#audio-status");
+const gameOverlay = document.querySelector("#game-overlay");
+const overlayTitle = document.querySelector("#overlay-title");
+const overlayDescription = document.querySelector("#overlay-description");
+const resumeButton = document.querySelector("#resume-button");
+const restartButton = document.querySelector("#restart-button");
 
 const assets = {
   background: loadImage("assets/moon_rescue_background.svg", "lunar background"),
@@ -145,6 +150,7 @@ let messageTime = 7;
 let paused = false;
 let mapOpen = false;
 let missionFailed = false;
+let missionComplete = false;
 let oxygenWarningLevel = 0;
 let displayedOxygenSecond = -1;
 let scannerTarget = null;
@@ -180,6 +186,52 @@ function setMessage(text, duration) {
   message = text;
   messageTime = duration;
   liveStatus.textContent = text;
+}
+
+function syncGameOverlay(focusAction) {
+  const visible = paused || missionFailed || missionComplete;
+  gameOverlay.hidden = !visible;
+  if (!visible) {
+    resumeButton.hidden = true;
+    return;
+  }
+
+  if (paused) {
+    gameOverlay.dataset.state = "paused";
+    overlayTitle.textContent = "Mission paused";
+    overlayDescription.textContent = "The oxygen countdown is frozen. Resume the mission or restart this level.";
+    resumeButton.hidden = false;
+    restartButton.textContent = "Restart Level";
+  } else if (missionFailed) {
+    gameOverlay.dataset.state = "failure";
+    overlayTitle.textContent = "Mission failed";
+    overlayDescription.textContent = "Suit oxygen depleted. Score: " + formatScore(score)
+      + " points. Retry this level to try again.";
+    resumeButton.hidden = true;
+    restartButton.textContent = "Retry Level";
+  } else {
+    gameOverlay.dataset.state = "victory";
+    overlayTitle.textContent = "Mission complete";
+    overlayDescription.textContent = "All required astronauts are safe. Final score: "
+      + formatScore(score) + " points.";
+    resumeButton.hidden = true;
+    restartButton.textContent = "Play Again";
+  }
+
+  if (focusAction) (paused ? resumeButton : restartButton).focus();
+}
+
+function resumeMission() {
+  if (!paused) return;
+  paused = false;
+  syncGameOverlay(false);
+  setMessage("Rescue operation resumed.", 3);
+  canvas.focus();
+}
+
+function restartMission() {
+  resetGame();
+  canvas.focus();
 }
 
 function playTone(frequency, duration, volume, type, endFrequency) {
@@ -328,9 +380,11 @@ function keyDown(event) {
   if (!keys.has(code)) pressed.add(code);
   keys.add(code);
 
-  if (code === "Escape" && pressed.has(code) && !missionFailed) {
+  if (code === "Escape" && pressed.has(code) && !missionFailed && !missionComplete) {
     paused = !paused;
     setMessage(paused ? "Paused. Press Escape to resume." : "Rescue operation resumed.", 3);
+    syncGameOverlay(paused);
+    if (!paused) canvas.focus();
   }
 }
 
@@ -561,8 +615,10 @@ function completeRescue(survivor) {
     score += timeBonus;
     timeBonusAwarded = true;
     scoreStatus.textContent = formatScore(score) + " points";
+    missionComplete = true;
     setMessage(LEVELS[currentLevelId].completeMessage + " +" + formatScore(RESCUE_SCORE)
       + " rescue, +" + formatScore(timeBonus) + " time bonus. Final score: " + formatScore(score) + ".", 8);
+    syncGameOverlay(true);
   } else {
     scoreStatus.textContent = formatScore(score) + " points";
     setMessage(survivor.name + " is aboard and safe. +" + formatScore(RESCUE_SCORE)
@@ -583,6 +639,7 @@ function drainOxygen(deltaTime) {
     keys.clear();
     playSoundEffect("warning");
     setMessage("Suit oxygen depleted. Press R to restart the rescue.", 3600);
+    syncGameOverlay(true);
     return false;
   }
 
@@ -642,11 +699,13 @@ function resetGame() {
   mapOpen = false;
   paused = false;
   missionFailed = false;
+  missionComplete = false;
   oxygenWarningLevel = 0;
   displayedOxygenSecond = -1;
   keys.clear();
   pressed.clear();
   setMessage(LEVELS[currentLevelId].briefing, 5);
+  syncGameOverlay(false);
 }
 
 function updateMovingHazards(deltaTime) {
@@ -673,12 +732,19 @@ function updateMovingHazards(deltaTime) {
 
 function update(deltaTime) {
   if (paused) {
+    if (isPressed("KeyR")) {
+      resetGame();
+      canvas.focus();
+    }
     pressed.clear();
     return;
   }
 
-  if (missionFailed) {
-    if (isPressed("KeyR")) resetGame();
+  if (missionFailed || missionComplete) {
+    if (isPressed("KeyR")) {
+      resetGame();
+      canvas.focus();
+    }
     pressed.clear();
     return;
   }
@@ -1274,31 +1340,6 @@ function drawHud() {
     context.textAlign = "left";
   }
 
-  if (paused) {
-    context.fillStyle = "rgba(6, 10, 17, .7)";
-    context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    context.fillStyle = "#f3f6f7";
-    context.textAlign = "center";
-    context.font = "700 42px Segoe UI, Arial, sans-serif";
-    context.fillText("PAUSED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 30);
-    context.font = "18px Segoe UI, Arial, sans-serif";
-    context.fillText("Press Esc to continue the rescue.", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 25);
-    context.textAlign = "left";
-  }
-
-  if (missionFailed) {
-    context.fillStyle = "rgba(5, 9, 15, .78)";
-    context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    context.fillStyle = "#f3f6f7";
-    context.textAlign = "center";
-    context.font = "700 40px Segoe UI, Arial, sans-serif";
-    context.fillText("SUIT OXYGEN DEPLETED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 42);
-    context.font = "18px Segoe UI, Arial, sans-serif";
-    context.fillText("Press R to restart the rescue.", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 18);
-    context.font = "600 16px Segoe UI, Arial, sans-serif";
-    context.fillText("Score: " + formatScore(score), LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 52);
-    context.textAlign = "left";
-  }
 }
 
 function drawMapOverlay() {
@@ -1480,6 +1521,8 @@ window.addEventListener("blur", function () {
 });
 window.addEventListener("resize", resizeCanvas);
 soundToggle.addEventListener("click", toggleSound);
+resumeButton.addEventListener("click", resumeMission);
+restartButton.addEventListener("click", restartMission);
 levelButtons.forEach(function (button) {
   button.addEventListener("click", function () {
     loadLevel(button.dataset.level);

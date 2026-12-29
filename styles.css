@@ -90,6 +90,7 @@ h1 {
 }
 
 .game-frame {
+  position: relative;
   overflow: hidden;
   border: 1px solid #536474;
   border-radius: 12px;
@@ -108,6 +109,73 @@ canvas {
 
 canvas:focus-visible {
   box-shadow: inset 0 0 0 3px #79e7e2;
+}
+
+.game-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 9, 15, .78);
+  backdrop-filter: blur(4px);
+}
+
+.game-overlay[hidden] {
+  display: none;
+}
+
+.overlay-card {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid #79e7e2;
+  border-radius: 12px;
+  background: #111b27;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
+}
+
+.overlay-card h2 {
+  margin: 0;
+  color: #eafafa;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.overlay-card p {
+  margin: 12px 0 22px;
+  color: #c3ccd4;
+  line-height: 1.5;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.overlay-actions button {
+  min-width: 120px;
+  padding: 10px 15px;
+  border: 1px solid #52616f;
+  border-radius: 6px;
+  background: #182331;
+  color: #f5f8fa;
+  font: inherit;
+  cursor: pointer;
+}
+
+.overlay-actions button:first-child:not([hidden]) {
+  border-color: #79e7e2;
+  background: #183137;
+}
+
+.overlay-actions button:focus-visible {
+  outline: 2px solid #79e7e2;
+  outline-offset: 3px;
+}
+
+.overlay-actions button[hidden] {
+  display: none;
 }
 
 .mission-telemetry {

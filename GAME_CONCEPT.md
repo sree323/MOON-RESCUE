@@ -665,3 +665,19 @@ Visible mission telemetry keeps oxygen/time, score, and rescue progress availabl
 - The sound toggle updates its pressed state and can turn background music and effects on and off.
 - Gameplay effects respond to their matching actions, and muted/off audio produces no sound.
 - Audio starts only after a user gesture and reports unsupported or failed startup instead of silently appearing enabled.
+
+## 27. Phase 18: Victory, failure, and pause screens
+
+Mission outcomes use an accessible overlay with controls appropriate to the current state.
+
+- **Victory:** Show a mission-complete screen with the final score and a **Play Again** action after every required rescue finishes.
+- **Failure:** Show a mission-failed screen with the current score and a **Retry Level** action when suit oxygen is depleted.
+- **Pause:** **Esc** opens a pause screen with **Resume** and **Restart Level** actions. The oxygen countdown and moving hazards freeze until play resumes.
+- **Restart:** The **R** key works from pause, victory, or failure; restarting resets the level, rescue state, score, hazards, and oxygen.
+
+### Phase 18 acceptance checks
+
+- Completing the last rescue displays victory and freezes the mission timer; oxygen depletion displays failure and freezes gameplay.
+- The pause overlay resumes or restarts the current level; Escape toggles pause and resume.
+- Restart and level-selection controls restore a playable state without leaving a stale overlay or score.
+- Overlay headings, descriptions, and buttons are keyboard-accessible and announced appropriately.

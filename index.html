@@ -57,11 +57,23 @@
         <li><kbd>M</kbd> <span>Open survey map</span></li>
         <li><kbd>E</kbd> <span>Rescue / refill nearby</span></li>
         <li><kbd>Esc</kbd> <span>Pause or resume</span></li>
-        <li><kbd>R</kbd> <span>Restart after oxygen runs out</span></li>
+        <li><kbd>R</kbd> <span>Restart from pause or result screen</span></li>
       </ul>
       <p class="score-guide">Scoring: +1,000 per completed rescue, plus +10 per oxygen second remaining after the final rescue.</p>
       <p id="asset-status" class="asset-status" aria-live="polite"></p>
     </section>
   </main>
+
+  <div id="game-overlay" class="game-overlay" data-state="paused" hidden>
+    <section class="overlay-card" role="dialog" aria-modal="true"
+      aria-labelledby="overlay-title" aria-describedby="overlay-description">
+      <h2 id="overlay-title">Mission paused</h2>
+      <p id="overlay-description">The mission timer is paused.</p>
+      <div class="overlay-actions">
+        <button type="button" id="resume-button">Resume</button>
+        <button type="button" id="restart-button">Restart Level</button>
+      </div>
+    </section>
+  </div>
 </body>
 </html>
