@@ -50,7 +50,7 @@ Use the **Level 1** and **Level 2** buttons to start a fresh run of the selected
 
 1. Start Level 1, scan with **F**, approach Leena, and rescue with **E**. Confirm the victory screen, final score, frozen oxygen, and **Play Again** reset.
 2. Start Level 2 and jump the marked gap; walking into it without a jump should trigger the fall recovery.
-3. Locate and rescue Leena on the lowland, then take the ramp to Nia on the ridge and return to the lowland for Omar.
+3. Locate and rescue Leena on the lowland, take the ramp to Nia on the ridge, then descend the ramp. Step clear of the patrol boulder's route and go around the lowland rock before approaching Omar.
 4. Confirm the boulder blocks movement, the dust front slows movement, and the oxygen pickup refills the countdown once.
 5. Pause and resume with **Escape**; confirm oxygen and hazards freeze while paused. Restart with **R**.
 6. Confirm oxygen depletion opens the failure screen and **Retry Level** resets oxygen, score, hazards, and rescue progress.
