@@ -631,3 +631,20 @@ Level 2 builds on the first mission with three rescue targets, a chasm, an eleva
 - The dust front moves on a repeating cycle and applies its slowdown only while Rin is inside the visible plume.
 - Each survivor is rescuable only after being located and reached at the correct elevation.
 - Level 2 completes only after all three rescue animations finish; switching levels resets progress and resources.
+
+## 25. Phase 16: Performance score and countdown
+
+The existing suit-oxygen countdown doubles as the mission performance clock, so a separate timer does not compete with the oxygen resource.
+
+- Award **1,000 points** only when a survivor's rescue animation finishes.
+- When every required survivor is safe, award a one-time time bonus of **10 points per displayed second of oxygen remaining**.
+- Show the current score in the HUD; announce rescue points and final time bonus in the status message.
+- Keep partial rescue points on the oxygen-depletion screen. Restarting or switching levels resets the score and oxygen countdown.
+- The refill tank extends the oxygen countdown and can therefore improve the final time bonus.
+
+### Phase 16 acceptance checks
+
+- Each completed rescue adds exactly 1,000 points; starting or interrupting a rescue adds none.
+- The final rescue adds one time bonus calculated from the displayed oxygen seconds remaining, with no duplicate award.
+- The score display updates on rescue and shows the final score on mission completion or oxygen depletion.
+- Pausing freezes the countdown; switching levels and restarting reset both score and countdown.

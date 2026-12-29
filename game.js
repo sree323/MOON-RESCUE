@@ -13,6 +13,8 @@ const MAX_OXYGEN = 180;
 const OXYGEN_DRAIN_RATE = 1;
 const OXYGEN_TANK_REFILL = 45;
 const OXYGEN_TANK_INTERACTION_RADIUS = 68;
+const RESCUE_SCORE = 1000;
+const OXYGEN_TIME_BONUS = 10;
 const SCAN_DURATION = 2.8;
 const FALL_DURATION = 1.05;
 const RESCUE_DURATION = 1.1;
@@ -99,6 +101,7 @@ const context = canvas.getContext("2d");
 const liveStatus = document.querySelector("#live-status");
 const oxygenStatus = document.querySelector("#oxygen-status");
 const assetStatus = document.querySelector("#asset-status");
+const scoreStatus = document.querySelector("#score-status");
 const missionSubtitle = document.querySelector("#mission-subtitle");
 const levelButtons = document.querySelectorAll("[data-level]");
 
@@ -143,6 +146,8 @@ let oxygenWarningLevel = 0;
 let displayedOxygenSecond = -1;
 let scannerTarget = null;
 let lastFrameTime = 0;
+let score = 0;
+let timeBonusAwarded = false;
 
 function loadImage(source, label) {
   const image = new Image();
@@ -438,11 +443,20 @@ function completeRescue(survivor) {
   if (scannerTarget === survivor) scannerTarget = null;
   player.rescueTarget = null;
   player.animationState = "standing";
+  score += RESCUE_SCORE;
   const rescuedCount = survivors.filter(function (crewMember) { return crewMember.rescued; }).length;
   if (rescuedCount === survivors.length) {
-    setMessage(LEVELS[currentLevelId].completeMessage, 8);
+    const timeBonus = timeBonusAwarded ? 0 : Math.ceil(player.oxygen) * OXYGEN_TIME_BONUS;
+    score += timeBonus;
+    timeBonusAwarded = true;
+    scoreStatus.textContent = "Final score: " + formatScore(score) + " points.";
+    setMessage(LEVELS[currentLevelId].completeMessage + " +" + formatScore(RESCUE_SCORE)
+      + " rescue, +" + formatScore(timeBonus) + " time bonus. Final score: " + formatScore(score) + ".", 8);
   } else {
-    setMessage(survivor.name + " is aboard and safe. " + (survivors.length - rescuedCount) + " still need rescue.", 4);
+    scoreStatus.textContent = "Current score: " + formatScore(score) + " points.";
+    setMessage(survivor.name + " is aboard and safe. +" + formatScore(RESCUE_SCORE)
+      + " points. " + (survivors.length - rescuedCount) + " still need rescue. Score: "
+      + formatScore(score) + ".", 4);
   }
 }
 
@@ -473,6 +487,9 @@ function drainOxygen(deltaTime) {
 
 function resetGame() {
   const start = LEVELS[currentLevelId].start;
+  score = 0;
+  timeBonusAwarded = false;
+  scoreStatus.textContent = "Current score: 0 points.";
   Object.assign(player, {
     x: start.x,
     y: start.y,
@@ -1076,6 +1093,10 @@ function formatOxygen(seconds) {
   return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
 }
 
+function formatScore(points) {
+  return Math.floor(points).toLocaleString("en-US");
+}
+
 function drawHud() {
   const rescuedCount = survivors.filter(function (survivor) { return survivor.rescued; }).length;
   const locatedCount = survivors.filter(function (survivor) { return survivor.locationKnown; }).length;
@@ -1087,6 +1108,11 @@ function drawHud() {
   context.fillStyle = "#74e1df";
   context.font = "700 14px Segoe UI, Arial, sans-serif";
   context.fillText(LEVELS[currentLevelId].hudLabel, 38, 31);
+  context.textAlign = "right";
+  context.fillStyle = "#ffd06e";
+  context.font = "700 14px Segoe UI, Arial, sans-serif";
+  context.fillText("SCORE " + formatScore(score), 422, 31);
+  context.textAlign = "left";
   context.fillStyle = "#f0f3f5";
   context.font = "600 18px Segoe UI, Arial, sans-serif";
   context.fillText("Signals located: " + locatedCount + " / " + survivors.length
@@ -1105,7 +1131,7 @@ function drawHud() {
   context.textBaseline = "top";
   context.fillStyle = "#dce5eb";
   context.font = "700 14px Segoe UI, Arial, sans-serif";
-  context.fillText("SUIT OXYGEN", oxygenPanelX + 16, 31);
+  context.fillText("MISSION TIME / SUIT OXYGEN", oxygenPanelX + 16, 31);
   context.textAlign = "right";
   context.fillStyle = player.oxygen <= 10 ? "#ff7168" : "#f0f3f5";
   context.font = "700 17px Segoe UI, Arial, sans-serif";
@@ -1153,6 +1179,8 @@ function drawHud() {
     context.fillText("SUIT OXYGEN DEPLETED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 42);
     context.font = "18px Segoe UI, Arial, sans-serif";
     context.fillText("Press R to restart the rescue.", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 18);
+    context.font = "600 16px Segoe UI, Arial, sans-serif";
+    context.fillText("Score: " + formatScore(score), LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 52);
     context.textAlign = "left";
   }
 }
