@@ -444,7 +444,7 @@ The browser prototype is available from [index.html](index.html), with input and
 ### Rescue interaction behavior
 
 - The field test has three stranded astronauts, including one injured crew member, each with a visible proximity marker.
-- Rescuing a nearby target marks them safe, updates the rescue counter, and announces the remaining crew count.
+- Rescuing a nearby target plays a short rescue animation, then marks them safe, updates the rescue counter, and announces the remaining crew count.
 - Rescuing all targets displays the return-to-station objective.
 - The Canvas and keyboard help text expose the controls; status messages are also announced through an accessible live region.
 
@@ -455,3 +455,31 @@ The browser prototype is available from [index.html](index.html), with input and
 - Jumping clears small rocks but does not allow passage through large boulders.
 - F produces a temporary scan effect, and E rescues only a nearby, unrescued target.
 - Escape visibly pauses and resumes gameplay; all required SVG assets load without external network access.
+
+## 17. Phase 8: Character and rescue animations
+
+Phase 8 adds visible state changes for standing, walking, jumping, falling, and rescuing, using Rin's existing directional sprite sheet and Canvas effects.
+
+### Animation states
+
+- **Standing:** Show the directional idle pose with subtle breathing and a low-intensity suit-status light pulse.
+- **Walking:** Cycle the four directional walk frames at the Phase 6 frame rate, with a small body bob that does not alter collision size.
+- **Jumping:** Move Rin through a short low-gravity hop with a changing ground shadow. A jump can clear small rocks, but does not cross large boulders or make crater interiors safe.
+- **Falling:** Enter the falling state when Rin steps into the marked inner crater area. Animate Rin sinking and fading while the shadow and fall indicator change; after the short fall, return Rin to the last safe position and show a route warning.
+- **Rescuing:** On **E** near a survivor, pause Rin's movement, face the survivor, and show a cyan rescue tether and expanding ring while the survivor floats toward Rin. Mark the astronaut safe only when the animation finishes.
+
+### Animation and state rules
+
+- The states are mutually exclusive and updated from elapsed time, not render-frame count.
+- Pause freezes movement and every animation timer. Resume continues from the same state and position.
+- Animations are feedback only: they do not increase movement speed, enlarge the interaction radius, or change obstacle collision.
+- Falling has a clear visible and text warning. A recovery returns Rin to the last safe location and does not erase rescues already completed.
+- A survivor being rescued cannot be targeted a second time; the HUD count increments only after the rescue animation completes.
+
+### Phase 8 acceptance checks
+
+- Standing has visible but restrained idle motion; walking cycles through the directional walk frames.
+- Jumping shows an arc and ground shadow, and remains distinct from the falling state.
+- Entering the crater hazard plays the fall animation and returns Rin to the last safe position.
+- A nearby rescue plays the full tether/float effect before the rescued count changes.
+- Pause freezes and resume continues each animation without skipping directly to its completion.
