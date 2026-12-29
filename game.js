@@ -60,9 +60,9 @@ const player = {
 };
 
 const survivors = [
-  { name: "Leena Park", x: 700, y: 355, injured: true, rescued: false, rescuing: false, rescueTime: 0 },
-  { name: "Nia Velez", x: 1015, y: 330, injured: false, rescued: false, rescuing: false, rescueTime: 0 },
-  { name: "Omar Chen", x: 1005, y: 565, injured: false, rescued: false, rescuing: false, rescueTime: 0 }
+  { name: "Leena Park", x: 700, y: 355, injured: true, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 },
+  { name: "Nia Velez", x: 1015, y: 330, injured: false, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 },
+  { name: "Omar Chen", x: 1005, y: 565, injured: false, locationKnown: false, rescued: false, rescuing: false, rescueTime: 0 }
 ];
 
 const oxygenTanks = [
@@ -82,12 +82,14 @@ const obstacles = [
 const keys = new Set();
 const pressed = new Set();
 let scannerTime = 0;
-let message = "Find the stranded crew. Jump over small rocks and marked gaps; large boulders block your route.";
+let message = "Press F to locate a distress signal. Use M to open the map.";
 let messageTime = 7;
 let paused = false;
+let mapOpen = false;
 let missionFailed = false;
 let oxygenWarningLevel = 0;
 let displayedOxygenSecond = -1;
+let scannerTarget = null;
 let lastFrameTime = 0;
 
 function loadImage(source, label) {
@@ -118,7 +120,7 @@ function keyDown(event) {
   const code = event.code;
   const handled = [
     "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
-    "KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyF",
+    "KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyF", "KeyM",
     "KeyR", "Space", "Escape"
   ];
 
@@ -165,7 +167,7 @@ function collidesWithSolidObject(x, y) {
   if (obstacleCollision) return true;
 
   return survivors.some(function (survivor) {
-    if (survivor.rescued || survivor.rescuing) return false;
+    if (!survivor.locationKnown || survivor.rescued || survivor.rescuing) return false;
     const sameElevation = Math.abs(elevationAt(x, y) - elevationAt(survivor.x, survivor.y)) <= 0.18;
     return sameElevation
       && distance(x, y, survivor.x, survivor.y) < SURVIVOR_COLLISION_RADIUS + PLAYER_COLLISION_RADIUS;
@@ -223,6 +225,44 @@ function canInteractWith(survivor) {
     && distance(player.x, player.y, survivor.x, survivor.y) <= RESCUE_RADIUS;
 }
 
+function compassBearing(dx, dy) {
+  const directions = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"];
+  const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+  return directions[Math.round(angle / 45) % directions.length];
+}
+
+function scanForSurvivors() {
+  const undiscovered = survivors
+    .filter(function (survivor) { return !survivor.locationKnown && !survivor.rescued; })
+    .sort(function (a, b) {
+      return distance(player.x, player.y, a.x, a.y) - distance(player.x, player.y, b.x, b.y);
+    });
+  let target = undiscovered[0];
+
+  if (target) {
+    target.locationKnown = true;
+  } else {
+    target = survivors
+      .filter(function (survivor) { return survivor.locationKnown && !survivor.rescued; })
+      .sort(function (a, b) {
+        return distance(player.x, player.y, a.x, a.y) - distance(player.x, player.y, b.x, b.y);
+      })[0];
+  }
+
+  scannerTarget = target || null;
+  scannerTime = 2.8;
+  if (!target) {
+    setMessage("MIRA: no unanswered distress signals remain.", 3);
+    return;
+  }
+
+  const dx = target.x - player.x;
+  const dy = target.y - player.y;
+  const meters = Math.round(distance(player.x, player.y, target.x, target.y) * 2);
+  setMessage("MIRA: " + target.name + " signal " + (undiscovered.length ? "located" : "tracked")
+    + " " + compassBearing(dx, dy) + ", approx. " + meters + " m. Press M for map.", 4);
+}
+
 function startFalling(x, y, reason) {
   player.x = x;
   player.y = y;
@@ -237,7 +277,9 @@ function startFalling(x, y, reason) {
 
 function tryInteraction() {
   const nearby = survivors
-    .filter(function (survivor) { return !survivor.rescued && !survivor.rescuing && canInteractWith(survivor); })
+    .filter(function (survivor) {
+      return survivor.locationKnown && !survivor.rescued && !survivor.rescuing && canInteractWith(survivor);
+    })
     .map(function (survivor) {
       return { survivor: survivor, distance: distance(player.x, player.y, survivor.x, survivor.y) };
     })
@@ -282,6 +324,7 @@ function tryInteraction() {
 function completeRescue(survivor) {
   survivor.rescuing = false;
   survivor.rescued = true;
+  if (scannerTarget === survivor) scannerTarget = null;
   player.rescueTarget = null;
   player.animationState = "standing";
   const rescuedCount = survivors.filter(function (crewMember) { return crewMember.rescued; }).length;
@@ -337,6 +380,7 @@ function resetGame() {
     oxygen: MAX_OXYGEN
   });
   survivors.forEach(function (survivor) {
+    survivor.locationKnown = false;
     survivor.rescued = false;
     survivor.rescuing = false;
     survivor.rescueTime = 0;
@@ -345,6 +389,8 @@ function resetGame() {
     tank.collected = false;
   });
   scannerTime = 0;
+  scannerTarget = null;
+  mapOpen = false;
   paused = false;
   missionFailed = false;
   oxygenWarningLevel = 0;
@@ -399,6 +445,16 @@ function update(deltaTime) {
     return;
   }
 
+  if (isPressed("KeyM")) {
+    mapOpen = !mapOpen;
+    keys.clear();
+    setMessage(mapOpen ? "Survey map open. Press M to return to the lunar surface." : "Survey map closed.", 3);
+  }
+  if (mapOpen) {
+    pressed.clear();
+    return;
+  }
+
   if (player.jumpTime > 0) {
     player.jumpTime = Math.max(0, player.jumpTime - deltaTime);
     if (player.jumpTime === 0 && isInsideGap(player.x, player.y)) {
@@ -413,9 +469,7 @@ function update(deltaTime) {
   }
 
   if (isPressed("KeyF")) {
-    scannerTime = 2.4;
-    const remaining = survivors.filter(function (survivor) { return !survivor.rescued; }).length;
-    setMessage(remaining ? "Scanner ping: " + remaining + " distress signal" + (remaining === 1 ? "" : "s") + " detected." : "No unanswered distress signals.", 2.6);
+    scanForSurvivors();
   }
 
   if (isPressed("KeyE")) {
@@ -708,7 +762,7 @@ function drawObjects() {
   });
 
   survivors.forEach(function (survivor) {
-    if (survivor.rescued) return;
+    if (!survivor.locationKnown || survivor.rescued) return;
     const spriteColumn = survivor.injured ? 3 : 2;
     const survivorGroundY = survivor.y - elevationAt(survivor.x, survivor.y) * 18;
     let drawX = survivor.x;
@@ -734,7 +788,7 @@ function drawObjects() {
     drawAtlasCell(spriteAtlas, spriteColumn, 1, drawX - drawSize / 2, drawY - drawSize / 2 - 7, drawSize, drawSize);
     context.restore();
 
-    if (scannerTime > 0) {
+    if (scannerTime > 0 && scannerTarget === survivor) {
       const pulse = (2.4 - scannerTime) / 2.4;
       context.beginPath();
       context.arc(drawX, drawY - 8, 30 + pulse * 48, 0, Math.PI * 2);
@@ -841,6 +895,7 @@ function formatOxygen(seconds) {
 
 function drawHud() {
   const rescuedCount = survivors.filter(function (survivor) { return survivor.rescued; }).length;
+  const locatedCount = survivors.filter(function (survivor) { return survivor.locationKnown; }).length;
   context.fillStyle = "rgba(8, 14, 23, .86)";
   context.fillRect(20, 18, 420, 72);
   context.strokeStyle = "rgba(128, 224, 224, .52)";
@@ -850,8 +905,9 @@ function drawHud() {
   context.font = "700 14px Segoe UI, Arial, sans-serif";
   context.fillText("SELENE RESCUE  /  FIELD TEST", 38, 31);
   context.fillStyle = "#f0f3f5";
-  context.font = "600 21px Segoe UI, Arial, sans-serif";
-  context.fillText("Astronauts safe: " + rescuedCount + " / " + survivors.length, 38, 53);
+  context.font = "600 18px Segoe UI, Arial, sans-serif";
+  context.fillText("Signals located: " + locatedCount + " / " + survivors.length
+    + "   Safe: " + rescuedCount + " / " + survivors.length, 38, 55);
   context.textAlign = "right";
   context.fillStyle = "#b9c9d4";
   context.font = "700 12px Segoe UI, Arial, sans-serif";
@@ -918,12 +974,132 @@ function drawHud() {
   }
 }
 
+function drawMapOverlay() {
+  const panel = { x: 190, y: 92, width: 900, height: 536 };
+  const plot = { x: 228, y: 148, width: 824, height: 438 };
+  const mapX = function (x) { return plot.x + x / LOGICAL_WIDTH * plot.width; };
+  const mapY = function (y) { return plot.y + y / LOGICAL_HEIGHT * plot.height; };
+
+  context.fillStyle = "rgba(5, 9, 15, .78)";
+  context.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  context.fillStyle = "#141e2a";
+  context.fillRect(panel.x, panel.y, panel.width, panel.height);
+  context.strokeStyle = "#7de1de";
+  context.lineWidth = 2;
+  context.strokeRect(panel.x + 1, panel.y + 1, panel.width - 2, panel.height - 2);
+
+  context.fillStyle = "#f0f5f6";
+  context.font = "700 20px Segoe UI, Arial, sans-serif";
+  context.fillText("SELENE SURVEY MAP", panel.x + 24, panel.y + 32);
+  context.textAlign = "right";
+  context.fillStyle = "#9eafbc";
+  context.font = "14px Segoe UI, Arial, sans-serif";
+  context.fillText("F: scan next signal   M: close map", panel.x + panel.width - 24, panel.y + 34);
+  context.textAlign = "left";
+
+  context.fillStyle = "#333d49";
+  context.fillRect(plot.x, plot.y, plot.width, plot.height);
+  context.strokeStyle = "rgba(221, 231, 236, .12)";
+  context.lineWidth = 1;
+  for (let column = 1; column < 8; column += 1) {
+    const x = plot.x + column * plot.width / 8;
+    context.beginPath();
+    context.moveTo(x, plot.y);
+    context.lineTo(x, plot.y + plot.height);
+    context.stroke();
+  }
+  for (let row = 1; row < 5; row += 1) {
+    const y = plot.y + row * plot.height / 5;
+    context.beginPath();
+    context.moveTo(plot.x, y);
+    context.lineTo(plot.x + plot.width, y);
+    context.stroke();
+  }
+
+  PLATFORMS.forEach(function (platform) {
+    context.fillStyle = "rgba(143, 156, 169, .72)";
+    context.fillRect(mapX(platform.x), mapY(platform.y),
+      platform.width / LOGICAL_WIDTH * plot.width, platform.height / LOGICAL_HEIGHT * plot.height);
+  });
+  RAMPS.forEach(function (ramp) {
+    context.beginPath();
+    context.moveTo(mapX(ramp.startX), mapY(ramp.startY));
+    context.lineTo(mapX(ramp.endX), mapY(ramp.endY));
+    context.strokeStyle = "#9ae4df";
+    context.lineWidth = 8;
+    context.stroke();
+  });
+  GAPS.forEach(function (gap) {
+    context.fillStyle = "#090e18";
+    context.fillRect(mapX(gap.x - gap.width / 2), mapY(gap.y - gap.height / 2),
+      gap.width / LOGICAL_WIDTH * plot.width, gap.height / LOGICAL_HEIGHT * plot.height);
+  });
+  CRATERS.forEach(function (crater) {
+    context.beginPath();
+    context.ellipse(mapX(crater.x), mapY(crater.y),
+      crater.radiusX / LOGICAL_WIDTH * plot.width, crater.radiusY / LOGICAL_HEIGHT * plot.height,
+      0, 0, Math.PI * 2);
+    context.strokeStyle = "#e7a954";
+    context.lineWidth = 2;
+    context.setLineDash([5, 4]);
+    context.stroke();
+    context.setLineDash([]);
+  });
+  obstacles.forEach(function (obstacle) {
+    context.beginPath();
+    context.arc(mapX(obstacle.x), mapY(obstacle.y), obstacle.radius * plot.width / LOGICAL_WIDTH, 0, Math.PI * 2);
+    context.fillStyle = obstacle.jumpable ? "#bdc5cc" : "#7f8994";
+    context.fill();
+  });
+  DANGER_ZONES.forEach(function (zone) {
+    context.beginPath();
+    context.ellipse(mapX(zone.x), mapY(zone.y),
+      zone.radiusX / LOGICAL_WIDTH * plot.width, zone.radiusY / LOGICAL_HEIGHT * plot.height,
+      0, 0, Math.PI * 2);
+    context.strokeStyle = "#e8b866";
+    context.lineWidth = 2;
+    context.setLineDash([4, 4]);
+    context.stroke();
+    context.setLineDash([]);
+  });
+
+  survivors.forEach(function (survivor) {
+    if (!survivor.locationKnown || survivor.rescued) return;
+    const x = mapX(survivor.x);
+    const y = mapY(survivor.y);
+    context.beginPath();
+    context.arc(x, y, 8, 0, Math.PI * 2);
+    context.fillStyle = survivor.injured ? "#f0a94f" : "#70e7ed";
+    context.fill();
+    context.strokeStyle = "#101722";
+    context.lineWidth = 2;
+    context.stroke();
+    context.fillStyle = "#f4f6f7";
+    context.font = "12px Segoe UI, Arial, sans-serif";
+    context.fillText(survivor.name, x + 12, y - 7);
+  });
+
+  const playerX = mapX(player.x);
+  const playerY = mapY(player.y);
+  context.beginPath();
+  context.moveTo(playerX, playerY - 10);
+  context.lineTo(playerX + 8, playerY + 7);
+  context.lineTo(playerX - 8, playerY + 7);
+  context.closePath();
+  context.fillStyle = "#ffd06e";
+  context.fill();
+  context.strokeStyle = "#111923";
+  context.lineWidth = 2;
+  context.stroke();
+}
+
 function render() {
   context.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawBackground();
   drawSurfaceFeatures();
   drawObjects();
   drawPlayer();
+  if (mapOpen) drawMapOverlay();
   drawHud();
 }
 
