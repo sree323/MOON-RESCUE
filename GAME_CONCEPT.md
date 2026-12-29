@@ -95,9 +95,10 @@ The initial control scheme uses a keyboard and should be remappable if controlle
 
 | Action | Keyboard |
 | --- | --- |
-| Drive up / down / left / right | **W / S / A / D** or **Arrow keys** |
+| Walk up / down / left / right | **W / S / A / D** or **Arrow keys** |
 | Interact, board, or assist | **E** |
-| Use scanner | **Space** |
+| Jump | **Space** |
+| Use scanner | **F** |
 | Open map and objectives | **M** |
 | Pause | **Esc** |
 
@@ -427,3 +428,30 @@ Phase 6 adds short on-foot excursions to the existing rover gameplay. Rin can le
 - Movement works in all four directions; diagonal input is normalized and the idle pose matches the last facing direction.
 - Entering/exiting the rover and interacting on foot use clear contextual prompts and do not bypass oxygen rules.
 - The sprite remains crisp and readable at the game's 720p and 1080p design targets in supported browsers.
+
+## 16. Phase 7: Keyboard controls and rescue interaction
+
+The browser prototype is available from [index.html](index.html), with input and Canvas gameplay in [game.js](game.js) and presentation in [styles.css](styles.css). It uses the project SVG assets and needs no external libraries.
+
+### Implemented controls
+
+- **W / A / S / D** or **Arrow keys:** Walk Rin in four directions. Diagonal movement is normalized so it does not increase speed.
+- **Space:** Jump. The hop is animated with a ground shadow and lets Rin clear small rocks; large boulders remain impassable.
+- **F:** Emit a scanner pulse that briefly highlights stranded astronauts.
+- **E:** Rescue the closest astronaut within interaction range. Walking farther away produces a clear prompt instead of silently consuming the action.
+- **Esc:** Pause and resume the field test.
+
+### Rescue interaction behavior
+
+- The field test has three stranded astronauts, including one injured crew member, each with a visible proximity marker.
+- Rescuing a nearby target marks them safe, updates the rescue counter, and announces the remaining crew count.
+- Rescuing all targets displays the return-to-station objective.
+- The Canvas and keyboard help text expose the controls; status messages are also announced through an accessible live region.
+
+### Phase 7 acceptance checks
+
+- Keyboard movement works in all four directions and does not scroll the page when using arrows or Space.
+- Space triggers a jump once per key press; holding it does not repeatedly trigger jumps.
+- Jumping clears small rocks but does not allow passage through large boulders.
+- F produces a temporary scan effect, and E rescues only a nearby, unrescued target.
+- Escape visibly pauses and resumes gameplay; all required SVG assets load without external network access.
