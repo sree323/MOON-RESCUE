@@ -444,7 +444,7 @@ The browser prototype is available from [index.html](index.html), with input and
 
 ### Rescue interaction behavior
 
-- The field test has three stranded astronauts, including one injured crew member. Scanning reveals their locations and proximity markers one at a time.
+- Level 1 has one required rescue: injured astronaut Leena Park. Scanning reveals her location and proximity marker.
 - Rescuing a nearby target plays a short rescue animation, then marks them safe, updates the rescue counter, and announces the remaining crew count.
 - Rescuing all targets displays the return-to-station objective.
 - The Canvas and keyboard help text expose the controls; status messages are also announced through an accessible live region.
@@ -487,50 +487,47 @@ Phase 8 adds visible state changes for standing, walking, jumping, falling, and 
 
 ## 18. Phase 9: Playable lunar surface and elevation
 
-The field test adds connected lowland, a marked chasm, an elevated ridge, and a narrow ramp. The game remains top-down: elevation is communicated with surface shading, raised edges, a ramp, and a small change in sprite height rather than switching to side-view platforming.
+Level 1 uses a flat lowland route so new players can learn movement, scanning, and rescue before later levels introduce elevation and chasms.
 
 ### Surface layout
 
-- **Lowland:** The main open lunar surface. It contains the starting rover, the crater hazard, and access to the rescue route.
-- **Marked gap:** A narrow chasm across the lowland route. The gap has a dark interior and amber edge markings; crossing it requires a timed jump that lands on solid ground.
-- **Ramp:** A narrow diagonal slope connects the lowland to the raised eastern ridge. Its elevation increases gradually, allowing the player to walk up and down without a sudden height change.
-- **Elevated ridge:** A raised, bounded platform containing one rescue target. Its top surface is lighter than its vertical edge, and its entrance is only through the ramp.
-- **Other obstacles:** Small rocks remain jumpable; large boulders and the inner crater remain hazards and cannot be bypassed by jumping.
+- **Lowland:** A single open route from the landing area to Leena's rescue site.
+- **Static obstacles:** One jumpable rock, a large boulder to route around, and a few rocks/boulders away from the main path.
+- **Crater:** One clearly marked hazard away from the direct route, reinforcing that terrain features have collision.
+- **Main rescue:** Leena is the only required survivor in Level 1; her signal must be located before she can be rescued.
+- **Optional supply:** One oxygen refill tank sits near the route without blocking the rescue.
 
 ### Traversal and fall rules
 
-- Walking into a marked gap without enough jump height starts the falling animation and returns Rin to the last safe surface.
-- A jump must begin before the gap and remain airborne until Rin reaches solid ground on the far side. If the jump ends while Rin is still over the gap, Rin falls.
-- Elevated ground can only be entered or exited through the ramp. The platform edge blocks walking transitions that would cause an abrupt elevation change.
-- Walking and interaction distances use ground coordinates; elevation only offsets the sprite visually and updates the HUD location label.
+- Rin can jump over small rocks, but boulders remain solid and must be walked around.
+- Walking into the marked crater triggers the existing fall-and-recovery behavior.
+- Level 1 has no gaps or elevated platforms; these traversal mechanics are reserved for later levels.
 - A fall does not remove rescued crew or reset mission progress.
 
 ### Phase 9 acceptance checks
 
-- The lowland, jump gap, connecting ramp, and raised platform are visibly distinct at both target resolutions.
-- Rin can safely cross the gap with a correctly timed jump; walking into it or landing inside it triggers recovery at the last safe point.
-- Rin can walk from lowland up the ramp onto the ridge, then return down the ramp; the platform edge blocks unsupported entry and exit.
-- Survivors and interact prompts on the raised platform render at the correct elevation and remain reachable.
-- The new surface features preserve keyboard movement, obstacle collision, scanner visibility, rescue interaction, and target frame rate.
+- The Level 1 route is readable and stays on the lowland from start to rescue.
+- The jumpable rock, impassable boulder, and marked crater are visible and match their collision behavior.
+- Leena is reachable, and her rescue interaction works on the same flat elevation.
+- The layout preserves scanning, oxygen collection, pause, and rescue behavior.
 
 ## 19. Phase 10: Static obstacles and dangerous areas
 
-The field test adds more fixed lunar hazards to make route choice matter without turning the rescue mission into combat.
+Level 1 uses a few fixed lunar hazards to teach route choice without turning the rescue mission into combat.
 
 ### Obstacle types
 
 - **Small rocks:** Block ground movement but can be cleared with a timed jump. Their collision shapes stay separate from their artwork.
 - **Boulders:** Larger, impassable obstacles that require the player to steer around them; jumping does not bypass them.
-- **Craters:** Three marked crater interiors are fall hazards. Their visible rims match the areas that trigger the falling-and-recovery animation.
-- **Loose regolith and dust plumes:** Amber-marked dangerous areas that reduce walking speed and display a warning on entry. They are traversable, but increase travel time.
-- **Gaps and elevated terrain:** Continue to use the Phase 9 jump and ramp rules; fixed hazards must not hide gap edges or platform entrances.
+- **Craters:** One marked crater interior is a fall hazard in Level 1. Its visible rim matches the area that triggers the falling-and-recovery animation.
+- **Loose regolith and dust plumes:** Reserved for later levels so Level 1 can focus on the core rescue loop.
+- **Gaps and elevated terrain:** Reserved for later levels; Level 1 has no gap or platform traversal.
 
 ### Phase 10 acceptance checks
 
 - Rocks and boulders are visible, collide consistently, and have distinguishable jumpable versus impassable behavior.
-- Each marked crater interior triggers recovery, while its visible rim accurately communicates the fall area.
-- Entering an unstable-ground zone visibly warns the player and slows movement; leaving it restores normal speed.
-- Static hazards do not cover rescue targets, cut off the only route to a required survivor, or obscure the elevated-ridge ramp.
+- The marked Level 1 crater triggers recovery, and its visible rim communicates the fall area.
+- Static hazards do not cover Leena or cut off the route to her rescue site.
 - The scanner and rescue interactions remain responsive around all added obstacles and danger zones.
 
 ## 20. Phase 11: Astronaut collision detection
@@ -581,16 +578,34 @@ The scanner and rescue loop now supports discovering crew in the lunar field rat
 
 1. Press **F** to scan for the nearest stranded astronaut whose signal has not yet been located.
 2. MIRA reports the astronaut's name, approximate distance, and compass bearing. The scan reveals that survivor in the world and on the survey map.
-3. Press **M** to open or close the survey map. It shows Rin, hazards, the ramp/platform, and only the survivor signals already located.
+3. Press **M** to open or close the survey map. It shows Rin, static obstacles, the crater, and only located survivor signals.
 4. Travel to the located astronaut, using terrain and the oxygen reserve to choose a route.
 5. Press **E** within rescue range on the same elevation to begin the rescue animation. Unlocated or already rescued astronauts cannot be selected.
-6. Scan again to locate the next unknown signal; the HUD tracks located signals and completed rescues separately.
+6. Scan again to reacquire Leena's signal until she is rescued; the HUD tracks the located signal and completed rescue separately.
 
 ### Phase 13 acceptance checks
 
 - Unlocated astronauts are hidden from the world, collision system, and map until detected by a scanner sweep.
 - F reveals the nearest unknown survivor, reports a valid compass bearing/distance, and pulses the selected target.
-- Repeated scans locate the remaining survivors; scans after all have been found reacquire the nearest unrescued signal.
-- M toggles a survey map with Rin's location, static hazards, elevation route, and only discovered survivor markers.
+- Repeated scans track Leena; after she is rescued, scanning reports that no unanswered distress signals remain.
+- M toggles a survey map with Rin's location, static obstacles, the crater, and the discovered survivor marker.
 - E starts a rescue only for a located, nearby survivor on Rin's elevation; rescued survivors leave the active target list.
 - Scanner, map, rescue, oxygen drain, pause, and restart interactions work together without script or asset errors.
+
+## 23. Phase 14: Level 1 first rescue
+
+The first playable level is a short, readable rescue mission that teaches the core loop before the campaign adds more survivors or complex terrain.
+
+- **Objective:** Scan for Leena Park, reach her rescue site, and use **E** to bring her aboard.
+- **Layout:** Start at the western landing area and travel across a mostly open lowland to Leena in the east.
+- **Obstacles:** Jump a small rock, route around a large boulder, and avoid one marked crater. Additional rocks and boulders decorate the route without blocking it.
+- **Supply:** A single oxygen refill tank sits near the route as an optional safety resource.
+- **Completion:** The level reports success after Leena's rescue animation finishes.
+
+### Level 1 acceptance checks
+
+- The HUD identifies Level 1 and shows exactly one signal and one required rescue.
+- F locates Leena, M shows the route and her discovered marker, and E cannot rescue her before she is located.
+- The jumpable rock, boulder collision, and crater recovery behave consistently with their visible placement.
+- Leena can be reached and rescued without crossing a gap, climbing a ramp, or entering a raised platform.
+- Oxygen management, restart, pause, and the optional refill tank continue to work.
